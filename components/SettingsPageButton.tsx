@@ -12,7 +12,6 @@ export default function SettingsPageButton() {
     <View>
       <TouchableOpacity
         onPress={() => router.push('/settingsPage')}
-        accessibilityLabel="Settings"
         style={styles.container}
       >
         <Ionicons

@@ -1,52 +1,57 @@
+
 import AnimatedLogo from '@/components/AnimatedLogo';
 import colors from '@/constants/colors';
-import { FontAwesome5 } from '@expo/vector-icons';
 import { Stack, router } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import React, { useState } from 'react';
 import {
-    Pressable,
-    SafeAreaView,
-    StyleSheet,
-    Text,
-    View
+  Dimensions,
+  Image,
+  Pressable,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
-import Animated, { FadeIn, FadeOut, SlideInRight, SlideOutLeft } from 'react-native-reanimated';
-
+import Animated, { SlideInRight, SlideOutLeft } from 'react-native-reanimated';
+const { width: screenWidth } = Dimensions.get('window');
+const bildeSize = screenWidth * 1.2;
+const bildeMargin = screenWidth * 0.1;
 
 const onboardingSteps = [
   {
-    icon: '',
+    image: null,
     title: 'Welcome to ZENITHAL',
     description: '',
   },
   {
-    icon: 'snowflake',
+    image: require('@/assets/images/telefon.png'),
     title: 'Side 2',
-    description: 'Daily React Native tutorials during December',
+    description: 'Teksten skal være like lang som side 3',
   },
   {
-    icon: 'people-arrows',
+    image: require('@/assets/images/telefon.png'),
     title: 'Side 3',
-    description: 'Learn by building 24 projects with React Native and Expo',
+    description: 'Learn by building 24 projects with React Native and Expo to be better',
   },
   {
-    icon: 'book-reader',
+    image: require('@/assets/images/telefon.png'),
     title: 'Side 4',
-    description:
-      'Contribute to the fundraiser "Education for Children" to help Save the Children in their effort of providing education to every child',
+    description: 'Teksten skal være like lang som side 3',
   },
-    {
-    icon: 'snowflake',
+  {
+    image: require('@/assets/images/telefon.png'),
     title: 'Side 5',
-    description: 'Daily React Native tutorials during December',
+    description: 'Teksten skal være like lang som side 3',
+  },
+  {
+    image: null,
+    title: 'A new lifestyle awaits',
+    description: '',
   },
 ];
-
 export default function OnboardingScreen() {
   const [screenIndex, setScreenIndex] = useState(0);
   const data = onboardingSteps[screenIndex];
-
   const onContinue = () => {
     const isLast = screenIndex === onboardingSteps.length - 1;
     if (isLast) {
@@ -55,7 +60,6 @@ export default function OnboardingScreen() {
       setScreenIndex(screenIndex + 1);
     }
   };
-
   const onBack = () => {
     const isFirst = screenIndex === 0;
     if (isFirst) {
@@ -64,19 +68,15 @@ export default function OnboardingScreen() {
       setScreenIndex(screenIndex - 1);
     }
   };
-
   const endOnboarding = () => {
     setScreenIndex(0);
     router.back();
   };
-
   return (
     <SafeAreaView style={styles.page}>
       <Stack.Screen options={{ headerShown: false }} />
-      <StatusBar style="light" />
-
-      {/* Stegindikator */}
-      {screenIndex !== 0 && ( //First page should not have step-indicator bar.
+      {/* Stegindikator (første og siste skal ikke ha) */}
+      {screenIndex !== 0 && screenIndex !== onboardingSteps.length - 1 &&(
         <View style={styles.stepIndicatorContainer}>
           {onboardingSteps.map((_, idx) => (
             <View
@@ -91,41 +91,47 @@ export default function OnboardingScreen() {
       )}
 
       <View style={styles.pageContent} key={screenIndex}>
-        <Animated.View entering={FadeIn} exiting={FadeOut}>
-          {screenIndex === 0 ? (
-            <AnimatedLogo/> //Animated logo over text
-          ) : (
-            <FontAwesome5
-              name={data.icon}
-              size={150}
-              color={colors.zenithalGold}
-              style={styles.image}
-            />
-          )}
-        </Animated.View>
+        {screenIndex === 0 || screenIndex === onboardingSteps.length - 1 ? (
+          <AnimatedLogo /> // Første og siste side
+        ) : (
+          <Animated.View entering={SlideInRight.delay(100)} exiting={SlideOutLeft}>
+            <Image source={data.image} style={styles.image} resizeMode="contain" />
+          </Animated.View>
+        )}
 
         <View style={styles.footer}>
-          <Animated.Text entering={SlideInRight.delay(50)} exiting={SlideOutLeft} style={styles.title}>
+          <Animated.Text
+            entering={SlideInRight.delay(200)}
+            exiting={SlideOutLeft}
+            //Første og siste har 50, alle andre 30
+            style={[styles.title,
+            { fontSize: screenIndex === 0 || screenIndex === onboardingSteps.length - 1 ? 50 : 30 },
+            ]}
+          >
             {data.title}
           </Animated.Text>
+
           <Animated.Text
-            entering={SlideInRight.delay(150)}
+            entering={SlideInRight.delay(300)}
             exiting={SlideOutLeft}
             style={styles.description}
           >
             {data.description}
           </Animated.Text>
 
-        <View style={styles.buttonsRow}>
-            {screenIndex !== 0 && ( //First page should have no back-button.
-            <Pressable onPress={onBack}>
-              <Text style={styles.buttonText}>Back</Text>
-            </Pressable>
+          <View style={styles.buttonsRow}>
+            {screenIndex !== 0 && ( //Første skal ikke ha back-knapp
+              <Pressable onPress={onBack}>
+                <Text style={styles.buttonText}>Back</Text>
+              </Pressable>
             )}
-
             <Pressable onPress={onContinue} style={styles.button}>
-              <Text style={styles.buttonText}> {/*If first page: LetsGetStarted, else: continue*/}
-                {screenIndex === 0 ? "Your journey begins!" : "Continue"} 
+              <Text style={styles.buttonText}>
+                {screenIndex === 0 //Første side
+                  ? 'Your journey begins!'
+                  : screenIndex === onboardingSteps.length - 1 //Andre side
+                    ? "Let's begin!"
+                    : 'Continue'}
               </Text>
             </Pressable>
           </View>
@@ -134,7 +140,6 @@ export default function OnboardingScreen() {
     </SafeAreaView>
   );
 }
-
 const styles = StyleSheet.create({
   page: {
     justifyContent: 'center',
@@ -147,8 +152,9 @@ const styles = StyleSheet.create({
   },
   image: {
     alignSelf: 'center',
-    margin: 20,
-    marginTop: 70,
+    margin: bildeMargin,
+    width: bildeSize,
+    height: bildeSize,
   },
   title: {
     color: '#FDFDFD',
@@ -156,12 +162,16 @@ const styles = StyleSheet.create({
     fontFamily: 'InterBlack',
     letterSpacing: 1.3,
     marginVertical: 10,
+    textAlign: 'left',
+    fontWeight: 500,
   },
   description: {
-    color: 'gray',
+    color: colors.zenithalGray,
     fontSize: 20,
     fontFamily: 'Inter',
     lineHeight: 28,
+    textAlign: 'left',
+    fontWeight: '600',
   },
   footer: {
     marginTop: 'auto',

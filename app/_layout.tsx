@@ -12,11 +12,7 @@ export default function RootLayout() {
   return (
     <Stack>
       <Stack.Screen name="(tabs)"
-      
-      //Header options
-      //Left: Button for account page
-      //Right: Button for settings page
-      //Centre: Image of logo
+
       options={{ 
         headerLeft:()=>(<SettingsPageButton/>),
         headerTitle: () => (
