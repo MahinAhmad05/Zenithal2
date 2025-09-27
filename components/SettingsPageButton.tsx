@@ -3,7 +3,7 @@ import colors from '@/constants/colors';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
 export default function SettingsPageButton() {
   const router = useRouter();
@@ -20,7 +20,6 @@ export default function SettingsPageButton() {
           size={28}
           color={colors.zenithalGray}
         />
-        <Text style={styles.text}>Settings</Text>
       </TouchableOpacity>
     </View>
   );
@@ -28,14 +27,9 @@ export default function SettingsPageButton() {
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: 'row',
+    width: 35,
+    height: 35,
+    justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 25,
-  },
-  text: {
-    marginLeft: 4,
-    fontSize: 18,
-    color: colors.zenithalGray,
-    fontWeight: 'bold',
   },
 });
