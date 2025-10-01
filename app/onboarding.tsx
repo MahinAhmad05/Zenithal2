@@ -7,12 +7,12 @@ import {
   Dimensions,
   Image,
   Pressable,
-  SafeAreaView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import Animated, { SlideInRight, SlideOutLeft } from 'react-native-reanimated';
+import { SafeAreaView } from 'react-native-safe-area-context';
 const { width: screenWidth } = Dimensions.get('window');
 const bildeSize = screenWidth * 1.2;
 const bildeMargin = screenWidth * 0.1;

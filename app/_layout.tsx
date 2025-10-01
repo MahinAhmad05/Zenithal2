@@ -4,6 +4,7 @@ import colors from "@/constants/colors";
 import { Stack } from "expo-router";
 import { Dimensions, Image } from "react-native";
 
+
 export default function RootLayout() {
   //Logo responsive for different screen sizes.
   const { width: screenWidth } = Dimensions.get('window'); 
