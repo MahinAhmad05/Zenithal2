@@ -1,88 +1,66 @@
-
 import AnimatedLogo from '@/components/AnimatedLogo';
 import colors from '@/constants/colors';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Stack, router } from 'expo-router';
 import React, { useState } from 'react';
-import {
-  Dimensions,
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Dimensions, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { SlideInRight, SlideOutLeft } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 const { width: screenWidth } = Dimensions.get('window');
 const bildeSize = screenWidth * 1.2;
 const bildeMargin = screenWidth * 0.1;
 
 const onboardingSteps = [
-  {
-    image: null,
-    title: 'Welcome to ZENITHAL',
-    description: '',
-  },
-  {
-    image: require('@/assets/images/telefon.png'),
-    title: 'Side 2',
-    description: 'Teksten skal være like lang som side 3',
-  },
-  {
-    image: require('@/assets/images/telefon.png'),
-    title: 'Side 3',
-    description: 'Learn by building 24 projects with React Native and Expo to be better',
-  },
-  {
-    image: require('@/assets/images/telefon.png'),
-    title: 'Side 4',
-    description: 'Teksten skal være like lang som side 3',
-  },
-  {
-    image: require('@/assets/images/telefon.png'),
-    title: 'Side 5',
-    description: 'Teksten skal være like lang som side 3',
-  },
-  {
-    image: null,
-    title: 'A new lifestyle awaits',
-    description: '',
-  },
+  { image: null, title: 'Welcome to ZENITHAL', description: '' },
+  { image: require('@/assets/images/telefon.png'), title: 'Side 2', description: 'Teksten skal være like lang som side 3' },
+  { image: require('@/assets/images/telefon.png'), title: 'Side 3', description: 'Learn by building 24 projects with React Native and Expo to be better' },
+  { image: require('@/assets/images/telefon.png'), title: 'Side 4', description: 'Teksten skal være like lang som side 3' },
+  { image: require('@/assets/images/telefon.png'), title: 'Side 5', description: 'Teksten skal være like lang som side 3' },
+  { image: null, title: 'A new lifestyle awaits', description: '' },
 ];
+
 export default function OnboardingScreen() {
-  const [screenIndex, setScreenIndex] = useState(0);
+  const insets = useSafeAreaInsets();
+  const [screenIndex, setScreenIndex] = useState<number>(0);
   const data = onboardingSteps[screenIndex];
+
   const onContinue = () => {
-    const isLast = screenIndex === onboardingSteps.length - 1;
-    if (isLast) {
+    if (screenIndex === onboardingSteps.length - 1) {
       endOnboarding();
     } else {
       setScreenIndex(screenIndex + 1);
     }
   };
+
   const onBack = () => {
-    const isFirst = screenIndex === 0;
-    if (isFirst) {
+    if (screenIndex === 0) {
       endOnboarding();
     } else {
       setScreenIndex(screenIndex - 1);
     }
   };
-  const endOnboarding = () => {
-    setScreenIndex(0);
-    router.back();
+
+  const endOnboarding = async () => {
+    try {
+      await AsyncStorage.setItem('hasCompletedOnboarding', 'true');
+    } catch (error) {
+      console.error('Error saving onboarding status:', error);
+    }
+    router.replace('/(tabs)');
   };
+
   return (
-    <SafeAreaView style={styles.page}>
+    <View style={styles.page}>
       <Stack.Screen options={{ headerShown: false }} />
-      {/* Stegindikator (første og siste skal ikke ha) */}
-      {screenIndex !== 0 && screenIndex !== onboardingSteps.length - 1 &&(
-        <View style={styles.stepIndicatorContainer}>
+
+      {/* Stegindikator */}
+      {screenIndex !== 0 && screenIndex !== onboardingSteps.length - 1 && (
+        <View style={[styles.stepIndicatorContainer, { marginTop: insets.top + 10 }]}>
           {onboardingSteps.map((_, idx) => (
             <View
               key={idx}
-              style={[
-                styles.stepIndicator,
+              style={[styles.stepIndicator,
                 { backgroundColor: idx === screenIndex ? colors.zenithalGold : colors.zenithalGray },
               ]}
             />
@@ -90,80 +68,89 @@ export default function OnboardingScreen() {
         </View>
       )}
 
-      <View style={styles.pageContent} key={screenIndex}>
+      {/* Hovedinnhold */}
+      <View style={styles.pageContent}>
         {screenIndex === 0 || screenIndex === onboardingSteps.length - 1 ? (
-          <AnimatedLogo /> // Første og siste side
+          <AnimatedLogo key={`logo-${screenIndex}`} />
         ) : (
-          <Animated.View entering={SlideInRight.delay(100)} exiting={SlideOutLeft}>
-            <Image source={data.image} style={styles.image} resizeMode="contain" />
+          <Animated.View
+            key={`image-${screenIndex}`}
+            entering={SlideInRight.delay(100)}
+            exiting={SlideOutLeft}
+            style={{ alignItems: 'center' }}
+          >
+            <Image source={data.image!} style={styles.image} resizeMode="contain" />
           </Animated.View>
         )}
+      </View>
 
-        <View style={styles.footer}>
-          <Animated.Text
-            entering={SlideInRight.delay(200)}
-            exiting={SlideOutLeft}
-            //Første og siste har 50, alle andre 30
-            style={[styles.title,
+      {/* Footer med tekst */}
+      <View style={[styles.footer, { paddingBottom: insets.bottom + 20 }]}>
+        <Animated.Text
+          key={`title-${screenIndex}`}
+          entering={SlideInRight.delay(200)}
+          exiting={SlideOutLeft}
+          style={[
+            styles.title,
             { fontSize: screenIndex === 0 || screenIndex === onboardingSteps.length - 1 ? 50 : 30 },
-            ]}
-          >
-            {data.title}
-          </Animated.Text>
+          ]}
+        >
+          {data.title}
+        </Animated.Text>
 
-          <Animated.Text
-            entering={SlideInRight.delay(300)}
-            exiting={SlideOutLeft}
-            style={styles.description}
-          >
-            {data.description}
-          </Animated.Text>
+        <Animated.Text
+          key={`desc-${screenIndex}`}
+          entering={SlideInRight.delay(300)}
+          exiting={SlideOutLeft}
+          style={styles.description}
+        >
+          {data.description}
+        </Animated.Text>
 
-          <View style={styles.buttonsRow}>
-            {screenIndex !== 0 && ( //Første skal ikke ha back-knapp
-              <Pressable onPress={onBack}>
-                <Text style={styles.buttonText}>Back</Text>
-              </Pressable>
-            )}
-            <Pressable onPress={onContinue} style={styles.button}>
-              <Text style={styles.buttonText}>
-                {screenIndex === 0 //Første side
-                  ? 'Your journey begins!'
-                  : screenIndex === onboardingSteps.length - 1 //Andre side
-                    ? "Let's begin!"
-                    : 'Continue'}
-              </Text>
+        <View style={styles.buttonsRow}>
+          {screenIndex !== 0 && (
+            <Pressable onPress={onBack}>
+              <Text style={styles.buttonText}>Back</Text>
             </Pressable>
-          </View>
+          )}
+          <Pressable onPress={onContinue} style={styles.button}>
+            <Text style={styles.buttonText}>
+              {screenIndex === 0
+                ? 'Your journey begins!'
+                : screenIndex === onboardingSteps.length - 1
+                ? "Let's begin!"
+                : 'Continue'}
+            </Text>
+          </Pressable>
         </View>
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
+
 const styles = StyleSheet.create({
   page: {
-    justifyContent: 'center',
     flex: 1,
+    justifyContent: 'center',
     backgroundColor: colors.background,
   },
   pageContent: {
-    padding: 20,
     flex: 1,
+    justifyContent: 'center',
+    padding: 20,
   },
   image: {
-    alignSelf: 'center',
-    margin: bildeMargin,
     width: bildeSize,
     height: bildeSize,
+    margin: bildeMargin,
   },
   title: {
     color: '#FDFDFD',
-    fontSize: 50,
     fontFamily: 'InterBlack',
     letterSpacing: 1.3,
     marginVertical: 10,
     textAlign: 'left',
-    fontWeight: 500,
+    fontWeight: '500',
   },
   description: {
     color: colors.zenithalGray,
@@ -174,7 +161,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   footer: {
-    marginTop: 'auto',
+    padding: 20,
   },
   buttonsRow: {
     marginTop: 20,
@@ -205,7 +192,7 @@ const styles = StyleSheet.create({
   stepIndicator: {
     flex: 1,
     height: 3,
-    backgroundColor: colors.zenithalGray,
     borderRadius: 10,
+    backgroundColor: colors.zenithalGray,
   },
 });
