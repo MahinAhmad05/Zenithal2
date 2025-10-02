@@ -1,13 +1,38 @@
-import { StatusBar } from "expo-status-bar"; //Viser batteri+tid øverst
-import { StyleSheet, Text, View } from "react-native";
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { StatusBar } from "expo-status-bar";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 export default function Index() {
   return (
     <View style={styles.container}>
-      {/*Viser batteri+tid øverst*/}
-      <StatusBar style="light"/> 
-
+      <StatusBar style="light" />
       <Text style={styles.text}>ACTIVITY</Text>
+
+
+      <View style={{ gap: 10 }}>
+        <Pressable
+        //TEST AV ONBOARDING FØRST ETTER LASTET NED (SE VID 03.10.25)
+        //Trykk på knappen, skriv r i terminal.
+          onPress={async () => {
+            const before = await AsyncStorage.getItem('hasCompletedOnboarding');
+            await AsyncStorage.removeItem('hasCompletedOnboarding');
+            const after = await AsyncStorage.getItem('hasCompletedOnboarding');
+            
+            console.log('🧹 BEFORE:', before);
+            console.log('🧹 AFTER:', after);
+            alert(
+              `✅ AsyncStorage cleared!\n\n` +
+              `Before: ${before}\n` +
+              `After: ${after}`
+            );
+          }}
+          style={{ padding: 20, backgroundColor: 'red', borderRadius: 10 }}
+        >
+          <Text style={{ color: 'white', fontWeight: 'bold', textAlign: 'center' }}>
+            🧹 Clear & Test as New User
+          </Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -20,6 +45,8 @@ const styles = StyleSheet.create({
     alignItems: "center"
   },
   text: {
-    color: "white"
+    color: "white",
+    marginBottom: 20,
+    fontSize: 24
   },
 })
