@@ -1,16 +1,9 @@
-import { useRouter } from 'expo-router';
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 export default function todo() {
-  const router = useRouter();
-
   return (
     <View style={styles.container}>
-      <TouchableOpacity
-        onPress={() => router.push('/onboarding')}
-      >
-        <Text style={styles.text}>Go to onboarding</Text>
-      </TouchableOpacity>
+      
     </View>
   );
 }
