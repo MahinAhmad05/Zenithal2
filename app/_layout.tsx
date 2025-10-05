@@ -32,7 +32,7 @@ export default function RootLayout() {
               />
             ),
             headerRight: () => <ZenithalStoreButton />,
-            headerStyle: { backgroundColor: colors.background },
+            headerStyle: {backgroundColor: colors.background},
             headerShadowVisible: false,
           }}
         />
