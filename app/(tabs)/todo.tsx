@@ -1,21 +1,151 @@
-import { StyleSheet, View } from "react-native";
+import NewTaskInput from '@/components/NewTaskInput';
+import TaskListItem from '@/components/TaskListItem';
+import colors from "@/constants/colors";
+import { useHeaderHeight } from '@react-navigation/elements';
+import { Stack } from 'expo-router';
+import { useState } from 'react';
+import {
+  Button,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  View
+} from 'react-native';
+import Reanimated, { CurvedTransition } from 'react-native-reanimated';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-export default function todo() {
+export type Task = {
+  title: string;
+  isFinished: boolean;
+};
+
+const dummyTasks: Task[] = [
+  {
+    title: 'ToDo 1',
+    isFinished: true,
+  },
+  {
+    title: 'ToDo 2',
+    isFinished: false,
+  },
+  {
+    title: 'ToDo 3',
+    isFinished: false,
+  },
+  {
+    title: 'ToDo 4',
+    isFinished: false,
+  },
+  {
+    title: 'ToDo 5',
+    isFinished: false,
+  },
+];
+
+const TodoScreen = () => {
+  const [tasks, setTasks] = useState<Task[]>(dummyTasks);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [tab, setTab] = useState<'All' | 'Todo' | 'Finished'>('All');
+
+  const headerHeight = useHeaderHeight();
+
+  const filteredTasks = tasks.filter((task) => {
+    if (task.isFinished && tab === 'Todo') {
+      return false;
+    }
+    if (!task.isFinished && tab === 'Finished') {
+      return false;
+    }
+
+    if (!searchQuery) {
+      return true;
+    }
+
+    return task.title
+      .toLowerCase()
+      .trim()
+      .includes(searchQuery.toLowerCase().trim());
+  });
+
+  const onItemPressed = (index: number) => {
+    setTasks((currentTasks) => {
+      const updatedTasks = [...currentTasks];
+      updatedTasks[index].isFinished = !updatedTasks[index].isFinished;
+      return updatedTasks;
+    });
+  };
+
+  const deleteTask = (index: number) => {
+    setTasks((currentTasks) => {
+      const updatedTasks = [...currentTasks];
+      updatedTasks.splice(index, 1);
+      return updatedTasks;
+    });
+  };
+
   return (
-    <View style={styles.container}>
-      
-    </View>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={styles.page}
+    >
+      <Stack.Screen
+        options={{
+          title: 'Todo',
+          headerBackTitle: '',
+          headerSearchBarOptions: {
+            hideWhenScrolling: true,
+            onChangeText: (e) => setSearchQuery(e.nativeEvent.text),
+          },
+        }}
+      />
+
+      <SafeAreaView
+        edges={['bottom']}
+        style={{ flex: 1, paddingTop: headerHeight + 35 }}
+      >
+        <View
+          style={{
+            flexDirection: 'row',
+            marginTop: 20,
+            justifyContent: 'space-around',
+          }}
+        >
+          <Button title="All" onPress={() => setTab('All')} />
+          <Button title="Todo" onPress={() => setTab('Todo')} />
+          <Button title="Finished" onPress={() => setTab('Finished')} />
+        </View>
+        <FlatList
+          data={filteredTasks}
+          contentContainerStyle={{ gap: 5, padding: 10 }}
+          keyExtractor={(item) => item.title}
+          renderItem={({ item, index }) => (
+            <Reanimated.View layout={CurvedTransition}>
+              <TaskListItem
+                task={item}
+                onItemPressed={() => onItemPressed(index)}
+                onDelete={() => deleteTask(index)}
+              />
+            </Reanimated.View>
+          )}
+          ListFooterComponent={() => (
+            <NewTaskInput
+              onAdd={(newTodo: Task) =>
+                setTasks((currentTasks) => [...currentTasks, newTodo])
+              }
+            />
+          )}
+        />
+      </SafeAreaView>
+    </KeyboardAvoidingView>
   );
-}
+};
 
 const styles = StyleSheet.create({
-  container: {
-    backgroundColor: "purple",
+  page: {
+    backgroundColor: colors.background,
     flex: 1,
-    justifyContent: "center",
-    alignItems: "center"
   },
-  text: {
-    color: "white"
-  },
-})
+});
+
+export default TodoScreen;
