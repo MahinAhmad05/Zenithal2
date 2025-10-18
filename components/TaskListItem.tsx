@@ -1,3 +1,4 @@
+
 import { Task } from '@/app/(tabs)/todo';
 import colors from "@/constants/colors";
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -8,7 +9,6 @@ import Animated, {
     SharedValue,
     useAnimatedStyle,
 } from 'react-native-reanimated';
-
 const RightActions = ({
     dragX,
     onDelete,
@@ -25,7 +25,6 @@ const RightActions = ({
             ],
         };
     });
-
     return (
         <Animated.View
             style={[{
@@ -46,18 +45,15 @@ const RightActions = ({
         </Animated.View>
     );
 };
-
 type TaskListItem = {
     task: Task;
     onItemPressed: () => void;
     onDelete: () => void;
     onEdit: (newTitle: string) => void;
 };
-
 const TaskListItem = ({ task, onItemPressed, onDelete, onEdit }: TaskListItem) => {
     const [isEditing, setIsEditing] = useState(false);
     const [editText, setEditText] = useState(task.title);
-
     const handleEditComplete = () => {
         if (editText.trim()) {
             onEdit(editText.trim());
@@ -66,7 +62,6 @@ const TaskListItem = ({ task, onItemPressed, onDelete, onEdit }: TaskListItem) =
         }
         setIsEditing(false);
     };
-
     return (
         <Swipeable
             renderRightActions={(_, dragX) => (
@@ -85,7 +80,6 @@ const TaskListItem = ({ task, onItemPressed, onDelete, onEdit }: TaskListItem) =
                         color='white'
                     />
                 </Pressable>
-
                 {isEditing ? (
                     <View style={styles.textWrapper}>
                         <TextInput
@@ -116,7 +110,6 @@ const TaskListItem = ({ task, onItemPressed, onDelete, onEdit }: TaskListItem) =
         </Swipeable>
     );
 };
-
 const styles = StyleSheet.create({
     taskContainer: {
         flexDirection: 'row',
@@ -140,5 +133,4 @@ const styles = StyleSheet.create({
         padding: 0,
     },
 });
-
 export default TaskListItem;

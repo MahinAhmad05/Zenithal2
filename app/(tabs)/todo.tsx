@@ -16,7 +16,7 @@ import {
   View
 } from 'react-native';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
-import { default as Animated, CurvedTransition, default as Reanimated, SharedValue, useAnimatedStyle } from 'react-native-reanimated';
+import { default as Animated, CurvedTransition, SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export type Task = {
@@ -25,14 +25,13 @@ export type Task = {
   isFinished: boolean;
   folderId: string;
 };
-
 export type Folder = {
   id: string;
   name: string;
   isDefault?: boolean;
 };
 
-// NY: RightActions komponent for folder delete
+// Right swipe-action for slette mappe
 const FolderRightActions = ({
   dragX,
   onDelete,
@@ -49,15 +48,15 @@ const FolderRightActions = ({
       ],
     };
   });
-
   return (
     <Animated.View
-      style={[{
-        backgroundColor: '#ff2e2eff',
-        alignItems: 'center',
-        flexDirection: 'row',
-        paddingHorizontal: 20,
-      },
+      style={[
+        {
+          backgroundColor: '#ff2e2eff',
+          alignItems: 'center',
+          flexDirection: 'row',
+          paddingHorizontal: 20,
+        },
         animatedStyles,
       ]}
     >
@@ -72,10 +71,9 @@ const FolderRightActions = ({
 };
 
 const dummyFolders: Folder[] = [
-  { id: '1', name: 'ToDo' },
+  { id: '1', name: 'Tasks' },
   { id: '2', name: 'Skole' },
 ];
-
 const dummyTasks: Task[] = [
   {
     id: '1',
@@ -119,131 +117,92 @@ const TodoScreen = () => {
   const [isFolderMenuOpen, setIsFolderMenuOpen] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
   const [isCreatingFolder, setIsCreatingFolder] = useState(false);
-  const [folderToDelete, setFolderToDelete] = useState<string | null>(null); //State for confirmation modal
+  const [folderToDelete, setFolderToDelete] = useState<string | null>(null);
 
-  //Finne nåværende mappenavn
+  // Finn nåværende mappe
   const currentFolder = folders.find(f => f.id === currentFolderId) || folders[0];
 
-  //Filtrer tasks basert på nåværende mappe
+  // Filtrer tasks
   const filteredTasks = tasks
     .filter((task) => task.folderId === currentFolderId)
     .filter((task) => {
       if (!searchQuery) {
         return true;
       }
-
       return task.title
         .toLowerCase()
         .trim()
         .includes(searchQuery.toLowerCase().trim());
     })
     .sort((a, b) => {
-      // Sorter slik at isFinished tasks kommer sist
       if (a.isFinished === b.isFinished) {
         return 0;
       }
       return a.isFinished ? 1 : -1;
     });
 
-  //METODER:
-  //Tasks identifiseres med ID - når trykker på sirkel.
+  // Metoder for handling
   const onItemPressed = (taskId: string) => {
     setTasks((currentTasks) => {
-      const updatedTasks = [...currentTasks];
-      const taskIndex = updatedTasks.findIndex(t => t.id === taskId);
-      if (taskIndex !== -1) {
-        updatedTasks[taskIndex].isFinished = !updatedTasks[taskIndex].isFinished;
+      const updated = [...currentTasks];
+      const idx = updated.findIndex(t => t.id === taskId);
+      if (idx !== -1) {
+        updated[idx].isFinished = !updated[idx].isFinished;
       }
-      return updatedTasks;
+      return updated;
     });
   };
-
-  //Slette-metode for tasks
   const deleteTask = (taskId: string) => {
-    setTasks((currentTasks) => {
-      return currentTasks.filter(t => t.id !== taskId);
-    });
+    setTasks((currentTasks) => currentTasks.filter(t => t.id !== taskId));
   };
-
-  //Edit-metode, edite ved å trykke på
   const editTask = (taskId: string, newTitle: string) => {
     setTasks((currentTasks) => {
-      const updatedTasks = [...currentTasks];
-      const taskIndex = updatedTasks.findIndex(t => t.id === taskId);
-      if (taskIndex !== -1) {
-        updatedTasks[taskIndex].title = newTitle;
-      }
-      return updatedTasks;
+      const updated = [...currentTasks];
+      const idx = updated.findIndex(t => t.id === taskId);
+      if (idx !== -1) updated[idx].title = newTitle;
+      return updated;
     });
   };
-
-  //Legge til task
   const handleAddTask = (newTask: Omit<Task, 'folderId'>) => {
-    //Generer unik id når task legges til, og sett folderId
     const taskWithId: Task = {
       ...newTask,
       id: Date.now().toString() + Math.random().toString(36),
-      folderId: currentFolderId, //Knytt task til nåværende mappe
+      folderId: currentFolderId,
     };
-    setTasks((currentTasks) => [...currentTasks, taskWithId]);
+    setTasks((cur) => [...cur, taskWithId]);
     setIsAddingTask(false);
   };
-
-  //Lage ny mappe
   const handleCreateFolder = () => {
-    if (!newFolderName.trim()) {
-      return;
-    }
-    const newFolder: Folder = {
+    if (!newFolderName.trim()) return;
+    const newF: Folder = {
       id: Date.now().toString(),
       name: newFolderName.trim(),
     };
-    setFolders((currentFolders) => [...currentFolders, newFolder]);
+    setFolders((cur) => [...cur, newF]);
     setNewFolderName('');
     setIsCreatingFolder(false);
-    setCurrentFolderId(newFolder.id); //Bytt til den nye mappen
+    setCurrentFolderId(newF.id);
     setIsFolderMenuOpen(false);
   };
-
-  //Bytte mappe
   const handleSwitchFolder = (folderId: string) => {
     setCurrentFolderId(folderId);
     setIsFolderMenuOpen(false);
   };
-
-  //ENDRET - deleteFolder åpner confirmation modal i stedet for å slette direkte
   const deleteFolder = (folderId: string) => {
     setFolderToDelete(folderId);
   };
-
-  //confirmDeleteFolder - Utfører den faktiske slettingen etter bekreftelse
   const confirmDeleteFolder = () => {
     if (!folderToDelete) return;
-    const folderId = folderToDelete;
-
-    // Hvis man sletter mappen man er i, bytt til første gjenværende mappe
-    if (folderId === currentFolderId) {
-      const remainingFolders = folders.filter(f => f.id !== folderId);
-      if (remainingFolders.length > 0) {
-        setCurrentFolderId(remainingFolders[0].id);
-      }
+    const fid = folderToDelete;
+    if (fid === currentFolderId) {
+      const rem = folders.filter(f => f.id !== fid);
+      if (rem.length > 0) setCurrentFolderId(rem[0].id);
     }
-
-    // Slett alle tasks i mappen
-    setTasks((currentTasks) => {
-      return currentTasks.filter(t => t.folderId !== folderId);
-    });
-
-    // Slett mappen
-    setFolders((currentFolders) => {
-      return currentFolders.filter(f => f.id !== folderId);
-    });
-
+    setTasks((cur) => cur.filter(t => t.folderId !== fid));
+    setFolders((cur) => cur.filter(f => f.id !== fid));
     setFolderToDelete(null);
     setIsFolderMenuOpen(false);
   };
-
-  //Avbryt sletting
   const cancelDeleteFolder = () => {
     setFolderToDelete(null);
   };
@@ -253,12 +212,9 @@ const TodoScreen = () => {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.page}
     >
-      <SafeAreaView
-        edges={['bottom']}
-        style={{ flex: 1 }}
-      >
+      <SafeAreaView edges={['bottom']} style={{ flex: 1 }}>
 
-        {/* Folder header med dropdown */}
+        {/* Folder header etc. */}
         <View style={styles.folderHeader}>
           <Pressable
             style={styles.folderButton}
@@ -273,7 +229,6 @@ const TodoScreen = () => {
             />
           </Pressable>
 
-          {/* Folder dropdown menu */}
           {isFolderMenuOpen && (
             <View style={styles.folderDropdown}>
               {folders.map((folder) => (
@@ -287,10 +242,7 @@ const TodoScreen = () => {
                   )}
                 >
                   <Pressable
-                    style={[
-                      styles.folderOption,
-                      currentFolderId === folder.id && styles.folderOptionActive,
-                    ]}
+                    style={[styles.folderOption]}
                     onPress={() => handleSwitchFolder(folder.id)}
                   >
                     <Text
@@ -304,8 +256,6 @@ const TodoScreen = () => {
                   </Pressable>
                 </Swipeable>
               ))}
-
-              {/* Knapp for å lage ny mappe */}
               <Pressable
                 style={styles.createFolderButton}
                 onPress={() => {
@@ -318,13 +268,36 @@ const TodoScreen = () => {
                   size={20}
                   color={colors.zenithalGold}
                 />
-                <Text style={styles.createFolderText}>New Folder</Text>
+                <Text style={styles.createFolderText}>Folder</Text>
               </Pressable>
             </View>
           )}
         </View>
 
-        {/* Søkeboks */}
+        {/* Ny container for søk + plussknapp */}
+        <View style={styles.topRightButtonsContainer}>
+          {!isSearchVisible && (
+            <MaterialCommunityIcons
+              name="magnify"
+              size={28}
+              color={colors.zenithalGray}
+              onPress={() => setIsSearchVisible(true)}
+              style={styles.searchIcon}
+            />
+          )}
+          <Pressable
+            onPress={() => setIsAddingTask(true)}
+            // fjern tidligere style som posisjonerte plussknappen alene
+          >
+            <MaterialCommunityIcons
+              name="plus-circle"
+              size={60}
+              color="white"
+            />
+          </Pressable>
+        </View>
+
+        {/* Search input (vises når isSearchVisible) */}
         <View style={styles.searchContainer}>
           {isSearchVisible ? (
             <View style={styles.searchInputContainer}>
@@ -345,48 +318,28 @@ const TodoScreen = () => {
                 }}
               />
             </View>
-          ) : (
-            <MaterialCommunityIcons
-              name="magnify"
-              size={28}
-              color={colors.zenithalGray}
-              onPress={() => setIsSearchVisible(true)}
-              style={styles.searchIcon}
-            />
-          )}
+          ) : null}
         </View>
 
-        {/* Lista av ToDos */}
+        {/* Liste over oppgaver */}
         <FlatList
           data={filteredTasks}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ gap: 8, padding: 15, paddingBottom: 60 }}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
-            <Reanimated.View layout={CurvedTransition}>
+            <Animated.View layout={CurvedTransition}>
               <TaskListItem
                 task={item}
                 onItemPressed={() => onItemPressed(item.id)}
                 onDelete={() => deleteTask(item.id)}
                 onEdit={(newTitle) => editTask(item.id, newTitle)}
               />
-            </Reanimated.View>
+            </Animated.View>
           )}
         />
 
-        {/* Knapp for legge til ny ToDo */}
-        <Pressable
-          style={styles.addToDoButton}
-          onPress={() => setIsAddingTask(true)}
-        >
-          <MaterialCommunityIcons
-            name="plus-circle"
-            size={60}
-            color='white'
-          />
-        </Pressable>
-
-        {/* Legge til ny ToDo: boks over tastaturet */}
+        {/* Modal for legge til ny ToDo */}
         <Modal
           visible={isAddingTask}
           transparent={true}
@@ -443,14 +396,12 @@ const TodoScreen = () => {
                     />
                   </View>
                   <View style={styles.folderButtonContainer}>
-                    <Pressable
-                      onPress={handleCreateFolder}
-                    >
-                    <MaterialCommunityIcons
+                    <Pressable onPress={handleCreateFolder}>
+                      <MaterialCommunityIcons
                         name="arrow-up-circle"
                         size={38}
                         color='white'
-                    />
+                      />
                     </Pressable>
                   </View>
                 </View>
@@ -459,7 +410,7 @@ const TodoScreen = () => {
           </Pressable>
         </Modal>
 
-        {/*Confirmation modal for folder delete*/}
+        {/* Bekreft sletting modal */}
         <ConfirmDeleteModal
           visible={folderToDelete !== null}
           onConfirm={confirmDeleteFolder}
@@ -476,74 +427,77 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     flex: 1,
   },
-  
+
   folderHeader: {
-    paddingHorizontal: 15,
-    paddingTop: 15,
-    paddingBottom: 10,
-    zIndex: 100,
+    paddingHorizontal: 10,
+    paddingVertical: 15,
   },
   folderButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.charcoal,
-    paddingVertical: 10,
-    paddingHorizontal: 15,
-    borderRadius: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.zenithalGold,
+    paddingLeft: 10,
   },
   folderName: {
-    fontSize: 18,
-    fontWeight: '600',
+    fontSize: 36,
+    fontWeight: '700',
     color: 'white',
   },
   folderDropdown: {
+    alignSelf: 'flex-start',
+    marginTop: 10,
+    marginLeft: 5,
+    overflow: 'hidden',
     backgroundColor: colors.charcoal,
     borderRadius: 10,
-    marginTop: 5,
-    borderWidth: 1,
-    borderColor: colors.zenithalGold,
-    overflow: 'hidden',
   },
   folderOption: {
+    alignSelf: 'flex-start',
     paddingVertical: 12,
-    paddingHorizontal: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.background,
-  },
-  folderOptionActive: {
-    backgroundColor: colors.zenithalGold,
+    paddingLeft: 20,
+    paddingRight: 70,
   },
   folderOptionText: {
-    fontSize: 16,
+    fontSize: 20,
     color: colors.zenithalGray,
   },
   folderOptionTextActive: {
-    color: colors.charcoal,
+    color: 'white',
     fontWeight: '600',
+    borderBottomColor: colors.zenithalGold,
+    borderBottomWidth: 0.5,
   },
   createFolderButton: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 12,
-    paddingHorizontal: 15,
-    gap: 10,
+    paddingLeft: 10,
+    gap: 8,
   },
   createFolderText: {
-    fontSize: 16,
+    fontSize: 17,
     color: colors.zenithalGold,
     fontWeight: '600',
   },
-  
+
+  // Ny stil for container med søk + pluss
+  topRightButtonsContainer: {
+  position: 'absolute',
+  bottom: 100,
+  right: 20,
+  flexDirection: 'row',
+  alignItems: 'center',
+  zIndex: 1000,
+  elevation: 1000,
+  },
+  searchIcon: {
+    marginRight: 10,
+  },
+
   searchContainer: {
     paddingHorizontal: 10,
     paddingTop: 10,
     paddingBottom: 10,
     alignItems: 'flex-end',
-  },
-  searchIcon: {
-    padding: 5,
   },
   searchInputContainer: {
     flexDirection: 'row',
@@ -559,16 +513,13 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 16,
-    color: colors.zenithalGray
+    color: colors.zenithalGray,
   },
 
   addToDoButton: {
-    position: 'absolute',
-    bottom: 100,
-    right: 20,
+    // ikke bruk absolute her lenger, fordi pluss-ikon er inni containeren ovenfor
   },
-  
-  //Begge modals
+
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
@@ -585,7 +536,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 0.8,
     borderTopColor: colors.zenithalGold,
   },
-
   folderInputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
