@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 14,
-        paddingVertical: 10,
+        paddingBottom: 20,
     },
     textWrapper: {
         flex: 1,

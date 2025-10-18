@@ -1,21 +1,28 @@
-import { Task } from '@/app/(tabs)/todo';
 import colors from "@/constants/colors";
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-type NewTaskInput = {
-    onAdd: (newTask: Task) => void;
+// NY: Partial Task type uten folderId - brukes ved input
+type TaskInput = {
+    id: string;
+    title: string;
+    isFinished: boolean;
+};
+
+type NewTaskInputProps = {
+    onAdd: (newTask: TaskInput) => void;
     onCancel?: () => void;
 };
 
-const NewTaskInput = ({ onAdd, onCancel }: NewTaskInput) => {
+const NewTaskInput = ({ onAdd, onCancel }: NewTaskInputProps) => {
     const [newTask, setNewTask] = useState('');
 
     const handleAdd = () => {
         if (!newTask.trim()) {
             return;
         }
+        // ENDRET: Sender bare id, title og isFinished - folderId legges til i TodoScreen
         onAdd({ id: '', title: newTask, isFinished: false });
         setNewTask('');
     };
@@ -34,10 +41,9 @@ const NewTaskInput = ({ onAdd, onCancel }: NewTaskInput) => {
                     returnKeyType="done"
                 />
             </View>
-            {/*Action buttons for modal*/}
+            {/*Action button for modal*/}
             <View style={styles.addButtonContainer}>
                 <Pressable
-                    style={styles.addButtonStyle}
                     onPress={handleAdd}
                 >
                     <MaterialCommunityIcons
@@ -65,9 +71,6 @@ const styles = StyleSheet.create({
     },
     addButtonContainer: {
         alignItems: 'flex-end'
-    },
-    addButtonStyle: {
-        paddingTop: 15,
     },
 });
 
