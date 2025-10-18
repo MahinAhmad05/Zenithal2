@@ -192,7 +192,8 @@ const TodoScreen = () => {
         {/*Lista av ToDos*/}
         <FlatList
           data={filteredTasks}
-          contentContainerStyle={{ gap: 8, padding: 15 }}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ gap: 8, padding: 15, paddingBottom: 60 }}
           keyExtractor={(item) => item.id}  // <- ENDRET: Bruker id i stedet for title
           renderItem={({ item }) => (
             <Reanimated.View layout={CurvedTransition}>
