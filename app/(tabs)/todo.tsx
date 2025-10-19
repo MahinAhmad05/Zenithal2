@@ -361,7 +361,7 @@ const TodoScreen = () => {
             <MaterialCommunityIcons
               name="menu"
               size={30}
-              color="white"
+              color={colors.zenithalGray}
               style={styles.menuButton}
             />
           </Pressable>
@@ -571,7 +571,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     zIndex: 1000,
     elevation: 1000,
-    gap: 12,
+    gap: 8,
   },
   taskMenu: {
     backgroundColor: colors.charcoal,
