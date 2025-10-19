@@ -16,7 +16,13 @@ import {
   View
 } from 'react-native';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
-import { default as Animated, CurvedTransition, SharedValue, useAnimatedStyle } from 'react-native-reanimated';
+import Animated, {
+  CurvedTransition,
+  FadeInDown,
+  FadeOutUp,
+  SharedValue,
+  useAnimatedStyle, useSharedValue
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export type Task = {
@@ -25,6 +31,7 @@ export type Task = {
   isFinished: boolean;
   folderId: string;
 };
+
 export type Folder = {
   id: string;
   name: string;
@@ -74,6 +81,7 @@ const dummyFolders: Folder[] = [
   { id: '1', name: 'Tasks' },
   { id: '2', name: 'Skole' },
 ];
+
 const dummyTasks: Task[] = [
   {
     id: '1',
@@ -118,6 +126,8 @@ const TodoScreen = () => {
   const [newFolderName, setNewFolderName] = useState('');
   const [isCreatingFolder, setIsCreatingFolder] = useState(false);
   const [folderToDelete, setFolderToDelete] = useState<string | null>(null);
+  const [isDeletingFinished, setIsDeletingFinished] = useState(false);
+  const [isTaskMenuOpen, setIsTaskMenuOpen] = useState(false);
 
   // Finn nåværende mappe
   const currentFolder = folders.find(f => f.id === currentFolderId) || folders[0];
@@ -152,9 +162,11 @@ const TodoScreen = () => {
       return updated;
     });
   };
+
   const deleteTask = (taskId: string) => {
     setTasks((currentTasks) => currentTasks.filter(t => t.id !== taskId));
   };
+
   const editTask = (taskId: string, newTitle: string) => {
     setTasks((currentTasks) => {
       const updated = [...currentTasks];
@@ -163,6 +175,7 @@ const TodoScreen = () => {
       return updated;
     });
   };
+
   const handleAddTask = (newTask: Omit<Task, 'folderId'>) => {
     const taskWithId: Task = {
       ...newTask,
@@ -172,6 +185,7 @@ const TodoScreen = () => {
     setTasks((cur) => [...cur, taskWithId]);
     setIsAddingTask(false);
   };
+
   const handleCreateFolder = () => {
     if (!newFolderName.trim()) return;
     const newF: Folder = {
@@ -184,13 +198,16 @@ const TodoScreen = () => {
     setCurrentFolderId(newF.id);
     setIsFolderMenuOpen(false);
   };
+
   const handleSwitchFolder = (folderId: string) => {
     setCurrentFolderId(folderId);
     setIsFolderMenuOpen(false);
   };
+
   const deleteFolder = (folderId: string) => {
     setFolderToDelete(folderId);
   };
+
   const confirmDeleteFolder = () => {
     if (!folderToDelete) return;
     const fid = folderToDelete;
@@ -203,9 +220,36 @@ const TodoScreen = () => {
     setFolderToDelete(null);
     setIsFolderMenuOpen(false);
   };
+
   const cancelDeleteFolder = () => {
     setFolderToDelete(null);
   };
+
+  // Metoder for sletting av alle ferdige tasks
+  const deleteAllFinishedTasks = () => {
+    setIsDeletingFinished(true);
+    setIsTaskMenuOpen(false);
+  };
+
+  const confirmDeleteFinished = () => {
+    setTasks((cur) => cur.filter(t => !t.isFinished));
+    setIsDeletingFinished(false);
+  };
+
+  const cancelDeleteFinished = () => {
+    setIsDeletingFinished(false);
+  };
+
+  const handleOpenSearch = () => {
+    setIsSearchVisible(true);
+    setIsTaskMenuOpen(false);
+  };
+
+  const contentHeight = useSharedValue(0);
+  const animatedStyleDropdown = useAnimatedStyle(() => ({
+    height: contentHeight.value,
+    opacity: contentHeight.value === 0 ? 0 : 1,
+  }));
 
   return (
     <KeyboardAvoidingView
@@ -213,7 +257,6 @@ const TodoScreen = () => {
       style={styles.page}
     >
       <SafeAreaView edges={['bottom']} style={{ flex: 1 }}>
-
         {/* Folder header etc. */}
         <View style={styles.folderHeader}>
           <Pressable
@@ -228,9 +271,12 @@ const TodoScreen = () => {
               style={{ marginLeft: 8 }}
             />
           </Pressable>
-
           {isFolderMenuOpen && (
-            <View style={styles.folderDropdown}>
+            <Animated.View
+              entering={FadeInDown.duration(250)}
+              exiting={FadeOutUp.duration(250)}
+              style={styles.folderDropdown}
+            >
               {folders.map((folder) => (
                 <Swipeable
                   key={folder.id}
@@ -242,7 +288,7 @@ const TodoScreen = () => {
                   )}
                 >
                   <Pressable
-                    style={[styles.folderOption]}
+                    style={styles.folderOption}
                     onPress={() => handleSwitchFolder(folder.id)}
                   >
                     <Text
@@ -270,24 +316,58 @@ const TodoScreen = () => {
                 />
                 <Text style={styles.createFolderText}>Folder</Text>
               </Pressable>
-            </View>
+            </Animated.View>
           )}
         </View>
 
-        {/* Ny container for søk + plussknapp */}
+        {/* Kontainer for menu + plussknapp */}
         <View style={styles.topRightButtonsContainer}>
-          {!isSearchVisible && (
-            <MaterialCommunityIcons
-              name="magnify"
-              size={28}
-              color={colors.zenithalGray}
-              onPress={() => setIsSearchVisible(true)}
-              style={styles.searchIcon}
-            />
+          {isTaskMenuOpen && (
+            <Animated.View
+              entering={FadeInDown.duration(250)}
+              exiting={FadeOutUp.duration(250)}
+              style={styles.taskMenu}
+            >
+              <Pressable
+                style={styles.menuOption}
+                onPress={handleOpenSearch}
+              >
+                <MaterialCommunityIcons
+                  name="magnify"
+                  size={24}
+                  color={colors.zenithalGray}
+                />
+                <Text style={styles.menuOptionText}>Search</Text>
+              </Pressable>
+              <View style={styles.menuDivider} />
+              <Pressable
+                style={styles.menuOption}
+                onPress={deleteAllFinishedTasks}
+              >
+                <MaterialCommunityIcons
+                  name="broom"
+                  size={24}
+                  color={colors.zenithalGray}
+                />
+                <Text style={styles.menuOptionText}>Clear finished</Text>
+              </Pressable>
+            </Animated.View>
           )}
+          
+          <Pressable
+            onPress={() => setIsTaskMenuOpen(!isTaskMenuOpen)}
+            style={{ marginRight: 15 }}
+          >
+            <MaterialCommunityIcons
+              name="menu"
+              size={30}
+              color="white"
+              style={styles.menuButton}
+            />
+          </Pressable>
+
           <Pressable
             onPress={() => setIsAddingTask(true)}
-            // fjern tidligere style som posisjonerte plussknappen alene
           >
             <MaterialCommunityIcons
               name="plus-circle"
@@ -325,7 +405,7 @@ const TodoScreen = () => {
         <FlatList
           data={filteredTasks}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8, padding: 15, paddingBottom: 60 }}
+          contentContainerStyle={{ gap: 8, padding: 15, paddingBottom: 100 }}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
             <Animated.View layout={CurvedTransition}>
@@ -410,13 +490,21 @@ const TodoScreen = () => {
           </Pressable>
         </Modal>
 
-        {/* Bekreft sletting modal */}
+        {/* Bekreft sletting modal - folders */}
         <ConfirmDeleteModal
           visible={folderToDelete !== null}
           onConfirm={confirmDeleteFolder}
           onCancel={cancelDeleteFolder}
         />
 
+        {/* Bekreft sletting modal - finished tasks */}
+        <ConfirmDeleteModal
+          visible={isDeletingFinished}
+          onConfirm={confirmDeleteFinished}
+          onCancel={cancelDeleteFinished}
+          title="Delete"
+          message="Delete all finished tasks? This action cannot be undone."
+        />
       </SafeAreaView>
     </KeyboardAvoidingView>
   );
@@ -427,7 +515,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     flex: 1,
   },
-
   folderHeader: {
     paddingHorizontal: 10,
     paddingVertical: 15,
@@ -463,8 +550,6 @@ const styles = StyleSheet.create({
   folderOptionTextActive: {
     color: 'white',
     fontWeight: '600',
-    borderBottomColor: colors.zenithalGold,
-    borderBottomWidth: 0.5,
   },
   createFolderButton: {
     flexDirection: 'row',
@@ -478,21 +563,40 @@ const styles = StyleSheet.create({
     color: colors.zenithalGold,
     fontWeight: '600',
   },
-
-  // Ny stil for container med søk + pluss
   topRightButtonsContainer: {
-  position: 'absolute',
-  bottom: 100,
-  right: 20,
-  flexDirection: 'row',
-  alignItems: 'center',
-  zIndex: 1000,
-  elevation: 1000,
+    position: 'absolute',
+    bottom: 100,
+    right: 20,
+    flexDirection: 'column',
+    alignItems: 'flex-end',
+    zIndex: 1000,
+    elevation: 1000,
+    gap: 12,
   },
-  searchIcon: {
-    marginRight: 10,
+  taskMenu: {
+    backgroundColor: colors.charcoal,
+    borderRadius: 10,
+    overflow: 'hidden',
+    marginBottom: 8,
   },
-
+  menuOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 15,
+    gap: 10,
+  },
+  menuOptionText: {
+    fontSize: 16,
+    color: colors.zenithalGray,
+  },
+  menuDivider: {
+    height: 1,
+    backgroundColor: colors.background,
+  },
+  menuButton: {
+    paddingRight: 0,
+  },
   searchContainer: {
     paddingHorizontal: 10,
     paddingTop: 10,
@@ -515,11 +619,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.zenithalGray,
   },
-
-  addToDoButton: {
-    // ikke bruk absolute her lenger, fordi pluss-ikon er inni containeren ovenfor
-  },
-
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
