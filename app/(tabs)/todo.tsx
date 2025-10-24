@@ -1,9 +1,9 @@
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal';
 import NewTaskInput from '@/components/NewTaskInput';
-import TaskListItem from '@/components/TaskListItem';
+import TaskListItem, { TaskListItemRef } from '@/components/TaskListItem';
 import colors from "@/constants/colors";
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   FlatList,
   KeyboardAvoidingView,
@@ -128,6 +128,13 @@ const TodoScreen = () => {
   const [folderToDelete, setFolderToDelete] = useState<string | null>(null);
   const [isDeletingFinished, setIsDeletingFinished] = useState(false);
   const [isTaskMenuOpen, setIsTaskMenuOpen] = useState(false);
+  const [isAnySwipeableOpen, setIsAnySwipeableOpen] = useState(false);
+  
+  // Ref for å lukke åpne swipeable folders
+  const swipeableRefs = useRef<{ [key: string]: any }>({});
+  
+  // Ref for å lukke åpne swipeable tasks
+  const taskSwipeableRefs = useRef<{ [key: string]: TaskListItemRef | null }>({});
 
   // Finn nåværende mappe
   const currentFolder = folders.find(f => f.id === currentFolderId) || folders[0];
@@ -153,6 +160,7 @@ const TodoScreen = () => {
 
   // Metoder for handling
   const onItemPressed = (taskId: string) => {
+    closeAllSwipeables(); // Lukk swipeables når bruker trykker på en task
     setTasks((currentTasks) => {
       const updated = [...currentTasks];
       const idx = updated.findIndex(t => t.id === taskId);
@@ -245,6 +253,18 @@ const TodoScreen = () => {
     setIsTaskMenuOpen(false);
   };
 
+  // Funksjon for å lukke alle swipeables
+  const closeAllSwipeables = () => {
+    Object.values(swipeableRefs.current).forEach((ref) => {
+      ref?.close?.();
+    });
+    Object.values(taskSwipeableRefs.current).forEach((ref) => {
+      ref?.closeSwipeable?.();
+    });
+    // Sett state til false umiddelbart
+    setIsAnySwipeableOpen(false);
+  };
+
   const contentHeight = useSharedValue(0);
   const animatedStyleDropdown = useAnimatedStyle(() => ({
     height: contentHeight.value,
@@ -256,256 +276,294 @@ const TodoScreen = () => {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.page}
     >
-      <SafeAreaView edges={['bottom']} style={{ flex: 1 }}>
-        {/* Folder header etc. */}
-        <View style={styles.folderHeader}>
-          <Pressable
-            style={styles.folderButton}
-            onPress={() => setIsFolderMenuOpen(!isFolderMenuOpen)}
-          >
-            <Text style={styles.folderName}>{currentFolder.name}</Text>
-            <MaterialCommunityIcons
-              name="chevron-down"
-              size={24}
-              color="white"
-              style={{ marginLeft: 8 }}
-            />
-          </Pressable>
-          {isFolderMenuOpen && (
-            <Animated.View
-              entering={FadeInDown.duration(250)}
-              exiting={FadeOutUp.duration(250)}
-              style={styles.folderDropdown}
+      {/*Legg til Pressable for å lukke folder menu, task menu og swipeable folders/tasks når man trykker utenfor */}
+      <Pressable 
+        style={{ flex: 1 }} 
+        onPress={() => {
+          if (isFolderMenuOpen) setIsFolderMenuOpen(false);
+          if (isTaskMenuOpen) setIsTaskMenuOpen(false);
+          closeAllSwipeables();
+        }}
+      >
+        <SafeAreaView edges={['bottom']} style={{ flex: 1 }}>
+          <View style={styles.folderHeader}>
+            <Pressable
+              style={styles.folderButton}
+              onPress={(e) => {
+                e?.stopPropagation?.();
+                closeAllSwipeables(); // Lukk swipeables når folder-menyen åpnes
+                setIsFolderMenuOpen(!isFolderMenuOpen);
+              }}
             >
-              {folders.map((folder) => (
-                <Swipeable
-                  key={folder.id}
-                  renderRightActions={(_, dragX) => (
-                    <FolderRightActions
-                      dragX={dragX}
-                      onDelete={() => deleteFolder(folder.id)}
-                    />
-                  )}
-                >
-                  <Pressable
-                    style={styles.folderOption}
-                    onPress={() => handleSwitchFolder(folder.id)}
-                  >
-                    <Text
-                      style={[
-                        styles.folderOptionText,
-                        currentFolderId === folder.id && styles.folderOptionTextActive,
-                      ]}
-                    >
-                      {folder.name}
-                    </Text>
-                  </Pressable>
-                </Swipeable>
-              ))}
-              <Pressable
-                style={styles.createFolderButton}
-                onPress={() => {
-                  setIsCreatingFolder(true);
-                  setIsFolderMenuOpen(false);
-                }}
-              >
-                <MaterialCommunityIcons
-                  name="plus"
-                  size={20}
-                  color={colors.zenithalGold}
-                />
-                <Text style={styles.createFolderText}>Folder</Text>
-              </Pressable>
-            </Animated.View>
-          )}
-        </View>
-
-        {/* Kontainer for menu + plussknapp */}
-        <View style={styles.topRightButtonsContainer}>
-          {isTaskMenuOpen && (
-            <Animated.View
-              entering={FadeInDown.duration(250)}
-              exiting={FadeOutUp.duration(250)}
-              style={styles.taskMenu}
-            >
-              <Pressable
-                style={styles.menuOption}
-                onPress={handleOpenSearch}
-              >
-                <MaterialCommunityIcons
-                  name="magnify"
-                  size={24}
-                  color={colors.zenithalGray}
-                />
-                <Text style={styles.menuOptionText}>Search</Text>
-              </Pressable>
-              <View style={styles.menuDivider} />
-              <Pressable
-                style={styles.menuOption}
-                onPress={deleteAllFinishedTasks}
-              >
-                <MaterialCommunityIcons
-                  name="broom"
-                  size={24}
-                  color={colors.zenithalGray}
-                />
-                <Text style={styles.menuOptionText}>Clear finished</Text>
-              </Pressable>
-            </Animated.View>
-          )}
-          
-          <Pressable
-            onPress={() => setIsTaskMenuOpen(!isTaskMenuOpen)}
-            style={{ marginRight: 15 }}
-          >
-            <MaterialCommunityIcons
-              name="menu"
-              size={30}
-              color={colors.zenithalGray}
-              style={styles.menuButton}
-            />
-          </Pressable>
-
-          <Pressable
-            onPress={() => setIsAddingTask(true)}
-          >
-            <MaterialCommunityIcons
-              name="plus-circle"
-              size={60}
-              color="white"
-            />
-          </Pressable>
-        </View>
-
-        {/* Search input (vises når isSearchVisible) */}
-        <View style={styles.searchContainer}>
-          {isSearchVisible ? (
-            <View style={styles.searchInputContainer}>
-              <TextInput
-                style={styles.searchInput}
-                placeholder="Search in todos..."
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-                autoFocus
-              />
+              <Text style={styles.folderName}>{currentFolder.name}</Text>
               <MaterialCommunityIcons
-                name="close"
+                name="chevron-down"
                 size={24}
-                color={colors.zenithalGray}
-                onPress={() => {
-                  setIsSearchVisible(false);
-                  setSearchQuery('');
-                }}
+                color="white"
+                style={{ marginLeft: 8 }}
               />
-            </View>
-          ) : null}
-        </View>
-
-        {/* Liste over oppgaver */}
-        <FlatList
-          data={filteredTasks}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8, padding: 15, paddingBottom: 100 }}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <Animated.View layout={CurvedTransition}>
-              <TaskListItem
-                task={item}
-                onItemPressed={() => onItemPressed(item.id)}
-                onDelete={() => deleteTask(item.id)}
-                onEdit={(newTitle) => editTask(item.id, newTitle)}
-              />
-            </Animated.View>
-          )}
-        />
-
-        {/* Modal for legge til ny ToDo */}
-        <Modal
-          visible={isAddingTask}
-          transparent={true}
-          animationType="slide"
-          onRequestClose={() => setIsAddingTask(false)}
-        >
-          <Pressable
-            style={styles.modalOverlay}
-            onPress={() => setIsAddingTask(false)}
-          >
-            <KeyboardAvoidingView
-              behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-              style={styles.modalKeyboardAvoid}
-            >
-              <Pressable onPress={(e) => e.stopPropagation()}>
-                <View style={styles.modalContent}>
-                  <NewTaskInput
-                    onAdd={handleAddTask}
-                    onCancel={() => setIsAddingTask(false)}
+            </Pressable>
+            {isFolderMenuOpen && (
+              <Animated.View
+                entering={FadeInDown.duration(250)}
+                exiting={FadeOutUp.duration(250)}
+                style={styles.folderDropdown}
+                onStartShouldSetResponder={() => true}
+                onTouchEnd={(e) => e.stopPropagation()}
+              >
+                {folders.map((folder) => (
+                  <Swipeable
+                    key={folder.id}
+                    renderRightActions={(_, dragX) => (
+                      <FolderRightActions
+                        dragX={dragX}
+                        onDelete={() => deleteFolder(folder.id)}
+                      />
+                    )}
+                  >
+                    <Pressable
+                      style={styles.folderOption}
+                      onPress={() => handleSwitchFolder(folder.id)}
+                    >
+                      <Text
+                        style={[
+                          styles.folderOptionText,
+                          currentFolderId === folder.id && styles.folderOptionTextActive,
+                        ]}
+                      >
+                        {folder.name}
+                      </Text>
+                    </Pressable>
+                  </Swipeable>
+                ))}
+                <Pressable
+                  style={styles.createFolderButton}
+                  onPress={() => {
+                    setIsCreatingFolder(true);
+                    setIsFolderMenuOpen(false);
+                  }}
+                >
+                  <MaterialCommunityIcons
+                    name="plus"
+                    size={20}
+                    color={colors.zenithalGold}
                   />
-                </View>
-              </Pressable>
-            </KeyboardAvoidingView>
-          </Pressable>
-        </Modal>
+                  <Text style={styles.createFolderText}>Folder</Text>
+                </Pressable>
+              </Animated.View>
+            )}
+          </View>
 
-        {/* Modal for å lage ny mappe */}
-        <Modal
-          visible={isCreatingFolder}
-          transparent={true}
-          animationType="slide"
-          onRequestClose={() => setIsCreatingFolder(false)}
-        >
-          <Pressable
-            style={styles.modalOverlay}
-            onPress={() => setIsCreatingFolder(false)}
-          >
-            <KeyboardAvoidingView
-              behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-              style={styles.modalKeyboardAvoid}
+          {/* Kontainer for menu + plussknapp */}
+          <View style={styles.topRightButtonsContainer}>
+            {isTaskMenuOpen && (
+              <Animated.View
+                entering={FadeInDown.duration(250)}
+                exiting={FadeOutUp.duration(250)}
+                style={styles.taskMenu}
+                onStartShouldSetResponder={() => true}
+                onTouchEnd={(e) => e.stopPropagation()}
+              >
+                <Pressable
+                  style={styles.menuOption}
+                  onPress={handleOpenSearch}
+                >
+                  <MaterialCommunityIcons
+                    name="magnify"
+                    size={24}
+                    color={colors.zenithalGray}
+                  />
+                  <Text style={styles.menuOptionText}>Search</Text>
+                </Pressable>
+                <View style={styles.menuDivider} />
+                <Pressable
+                  style={styles.menuOption}
+                  onPress={deleteAllFinishedTasks}
+                >
+                  <MaterialCommunityIcons
+                    name="broom"
+                    size={24}
+                    color={colors.zenithalGray}
+                  />
+                  <Text style={styles.menuOptionText}>Clear finished</Text>
+                </Pressable>
+              </Animated.View>
+            )}
+            
+            <Pressable
+              onPress={(e) => {
+                e?.stopPropagation?.();
+                closeAllSwipeables(); // Lukk swipeables når task-menyen åpnes
+                setIsTaskMenuOpen(!isTaskMenuOpen);
+              }}
+              style={{ marginRight: 15 }}
             >
-              <Pressable onPress={(e) => e.stopPropagation()}>
-                <View style={styles.modalContent}>
-                  <View style={styles.folderInputContainer}>
-                    <TextInput
-                      style={styles.folderInput}
-                      placeholder="Folder name"
-                      placeholderTextColor={colors.zenithalGray}
-                      value={newFolderName}
-                      onChangeText={setNewFolderName}
-                      autoFocus
-                      onSubmitEditing={handleCreateFolder}
-                      returnKeyType="done"
+              <MaterialCommunityIcons
+                name="menu"
+                size={30}
+                color={colors.zenithalGray}
+                style={styles.menuButton}
+              />
+            </Pressable>
+
+            <Pressable
+              onPress={() => {
+                closeAllSwipeables(); // Lukk swipeables når bruker åpner "add task"
+                setIsAddingTask(true);
+              }}
+            >
+              <MaterialCommunityIcons
+                name="plus-circle"
+                size={60}
+                color="white"
+              />
+            </Pressable>
+          </View>
+
+          {/* Search input (vises når isSearchVisible) */}
+          <View style={styles.searchContainer}>
+            {isSearchVisible ? (
+              <View style={styles.searchInputContainer}>
+                <TextInput
+                  style={styles.searchInput}
+                  placeholder="Search in todos..."
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                  autoFocus
+                />
+                <MaterialCommunityIcons
+                  name="close"
+                  size={24}
+                  color={colors.zenithalGray}
+                  onPress={() => {
+                    setIsSearchVisible(false);
+                    setSearchQuery('');
+                  }}
+                />
+              </View>
+            ) : null}
+          </View>
+
+          {/* Liste over oppgaver */}
+          <FlatList
+            data={filteredTasks}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ gap: 8, padding: 15, paddingBottom: 100 }}
+            keyExtractor={(item) => item.id}
+            renderItem={({ item }) => (
+              <Animated.View layout={CurvedTransition}>
+                <TaskListItem
+                  ref={(ref) => {
+                    taskSwipeableRefs.current[item.id] = ref;
+                  }}
+                  task={item}
+                  onItemPressed={() => onItemPressed(item.id)}
+                  onDelete={() => deleteTask(item.id)}
+                  onEdit={(newTitle) => editTask(item.id, newTitle)}
+                  onEditStart={closeAllSwipeables}
+                  onSwipeableOpen={() => {
+                    // Lukk alle andre swipeables når denne åpnes
+                    Object.entries(taskSwipeableRefs.current).forEach(([id, ref]) => {
+                      if (id !== item.id) {
+                        ref?.closeSwipeable?.();
+                      }
+                    });
+                    setIsAnySwipeableOpen(true);
+                  }}
+                  onSwipeableClose={() => setIsAnySwipeableOpen(false)}
+                />
+              </Animated.View>
+            )}
+          />
+
+          {/* Modal for legge til ny ToDo */}
+          <Modal
+            visible={isAddingTask}
+            transparent={true}
+            animationType="slide"
+            onRequestClose={() => setIsAddingTask(false)}
+          >
+            <Pressable
+              style={styles.modalOverlay}
+              onPress={() => setIsAddingTask(false)}
+            >
+              <KeyboardAvoidingView
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                style={styles.modalKeyboardAvoid}
+              >
+                <Pressable onPress={(e) => e.stopPropagation()}>
+                  <View style={styles.modalContent}>
+                    <NewTaskInput
+                      onAdd={handleAddTask}
+                      onCancel={() => setIsAddingTask(false)}
                     />
                   </View>
-                  <View style={styles.folderButtonContainer}>
-                    <Pressable onPress={handleCreateFolder}>
-                      <MaterialCommunityIcons
-                        name="arrow-up-circle"
-                        size={38}
-                        color='white'
+                </Pressable>
+              </KeyboardAvoidingView>
+            </Pressable>
+          </Modal>
+
+          {/* Modal for å lage ny mappe */}
+          <Modal
+            visible={isCreatingFolder}
+            transparent={true}
+            animationType="slide"
+            onRequestClose={() => setIsCreatingFolder(false)}
+          >
+            <Pressable
+              style={styles.modalOverlay}
+              onPress={() => setIsCreatingFolder(false)}
+            >
+              <KeyboardAvoidingView
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                style={styles.modalKeyboardAvoid}
+              >
+                <Pressable onPress={(e) => e.stopPropagation()}>
+                  <View style={styles.modalContent}>
+                    <View style={styles.folderInputContainer}>
+                      <TextInput
+                        style={styles.folderInput}
+                        placeholder="Folder name"
+                        placeholderTextColor={colors.zenithalGray}
+                        value={newFolderName}
+                        onChangeText={setNewFolderName}
+                        autoFocus
+                        onSubmitEditing={handleCreateFolder}
+                        returnKeyType="done"
                       />
-                    </Pressable>
+                    </View>
+                    <View style={styles.folderButtonContainer}>
+                      <Pressable onPress={handleCreateFolder}>
+                        <MaterialCommunityIcons
+                          name="arrow-up-circle"
+                          size={38}
+                          color='white'
+                        />
+                      </Pressable>
+                    </View>
                   </View>
-                </View>
-              </Pressable>
-            </KeyboardAvoidingView>
-          </Pressable>
-        </Modal>
+                </Pressable>
+              </KeyboardAvoidingView>
+            </Pressable>
+          </Modal>
 
-        {/* Bekreft sletting modal - folders */}
-        <ConfirmDeleteModal
-          visible={folderToDelete !== null}
-          onConfirm={confirmDeleteFolder}
-          onCancel={cancelDeleteFolder}
-        />
+          {/* Bekreft sletting modal - folders */}
+          <ConfirmDeleteModal
+            visible={folderToDelete !== null}
+            onConfirm={confirmDeleteFolder}
+            onCancel={cancelDeleteFolder}
+          />
 
-        {/* Bekreft sletting modal - finished tasks */}
-        <ConfirmDeleteModal
-          visible={isDeletingFinished}
-          onConfirm={confirmDeleteFinished}
-          onCancel={cancelDeleteFinished}
-          title="Delete"
-          message="Delete all finished tasks? This action cannot be undone."
-        />
-      </SafeAreaView>
+          {/* Bekreft sletting modal - finished tasks */}
+          <ConfirmDeleteModal
+            visible={isDeletingFinished}
+            onConfirm={confirmDeleteFinished}
+            onCancel={cancelDeleteFinished}
+            title="Delete"
+            message="Delete all finished tasks? This action cannot be undone."
+          />
+        </SafeAreaView>
+      </Pressable>
     </KeyboardAvoidingView>
   );
 };
