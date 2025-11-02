@@ -24,24 +24,28 @@ const RightActions = ({
         };
     });
     return (
-        <Animated.View
-            style={[{
-                backgroundColor: '#ff2e2eff',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexDirection: 'row',
-                paddingHorizontal: 20,
-            },
-                animatedStyles,
-            ]}
+        <Pressable
+            onPress={onDelete}
         >
-            <MaterialCommunityIcons
-                onPress={onDelete}
-                name="delete"
-                size={26}
-                color="white"
-            />
-        </Animated.View>
+            <Animated.View
+                style={[{
+                    backgroundColor: '#ff2e2eff',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexDirection: 'row',
+                    paddingHorizontal: 20,
+                    paddingVertical: 10,
+                },
+                    animatedStyles,
+                ]}
+            >
+                <MaterialCommunityIcons
+                    name="delete"
+                    size={26}
+                    color="white"
+                />
+            </Animated.View>
+        </Pressable>
     );
 };
 
@@ -63,7 +67,7 @@ const TaskListItem = forwardRef<TaskListItemRef, TaskListItem>(
     ({ task, onItemPressed, onDelete, onEdit, onSwipeableOpen, onSwipeableClose, onEditStart }, ref) => {
         const [isEditing, setIsEditing] = useState(false);
         const [editText, setEditText] = useState(task.title);
-        
+
         const swipeableRef = useRef<any>(null);
 
         useImperativeHandle(ref, () => ({
@@ -99,7 +103,7 @@ const TaskListItem = forwardRef<TaskListItemRef, TaskListItem>(
                     <RightActions dragX={dragX} onDelete={onDelete} />
                 )}
             >
-                <Pressable 
+                <Pressable
                     style={styles.taskContainer}
                     onStartShouldSetResponder={() => true}
                     onTouchEnd={(e) => e.stopPropagation()}
@@ -127,11 +131,11 @@ const TaskListItem = forwardRef<TaskListItemRef, TaskListItem>(
                             />
                         </View>
                     ) : (
-                        <Pressable 
+                        <Pressable
                             onPress={() => {
                                 onEditStart?.();
                                 setIsEditing(true);
-                            }} 
+                            }}
                             style={styles.textWrapper}
                         >
                             <Text

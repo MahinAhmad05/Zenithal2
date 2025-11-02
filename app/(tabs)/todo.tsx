@@ -56,24 +56,28 @@ const FolderRightActions = ({
     };
   });
   return (
-    <Animated.View
-      style={[
-        {
-          backgroundColor: '#ff2e2eff',
-          alignItems: 'center',
-          flexDirection: 'row',
-          paddingHorizontal: 20,
-        },
-        animatedStyles,
-      ]}
-    >
-      <MaterialCommunityIcons
-        onPress={onDelete}
-        name="delete"
-        size={26}
-        color="white"
-      />
-    </Animated.View>
+        <Pressable
+            onPress={onDelete}
+        >
+            <Animated.View
+                style={[{
+                    backgroundColor: '#ff2e2eff',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexDirection: 'row',
+                    paddingHorizontal: 15,
+                    paddingVertical: 10,
+                },
+                    animatedStyles,
+                ]}
+            >
+                <MaterialCommunityIcons
+                    name="delete"
+                    size={24}
+                    color="white"
+                />
+            </Animated.View>
+        </Pressable>
   );
 };
 
@@ -559,8 +563,6 @@ const TodoScreen = () => {
             visible={isDeletingFinished}
             onConfirm={confirmDeleteFinished}
             onCancel={cancelDeleteFinished}
-            title="Delete"
-            message="Delete all finished tasks? This action cannot be undone."
           />
         </SafeAreaView>
       </Pressable>
