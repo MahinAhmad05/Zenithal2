@@ -61,7 +61,7 @@ export default function OnboardingScreen() {
             <View
               key={idx}
               style={[styles.stepIndicator,
-                { backgroundColor: idx === screenIndex ? colors.zenithalGold : colors.zenithalGray },
+                { backgroundColor: idx === screenIndex ? colors.zenithalGold : colors.charcoal },
               ]}
             />
           ))}
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
     gap: 25,
   },
   button: {
-    backgroundColor: colors.background,
+    backgroundColor: colors.charcoal,
     borderRadius: 40,
     borderWidth: 0.8,
     borderColor: colors.zenithalGold,
@@ -193,6 +193,5 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 3,
     borderRadius: 10,
-    backgroundColor: colors.zenithalGray,
   },
 });

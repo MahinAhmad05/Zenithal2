@@ -1,8 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useRouter } from 'expo-router';
 import { StatusBar } from "expo-status-bar";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 export default function Index() {
+  const router = useRouter();
+
   return (
     <View style={styles.container}>
       <StatusBar style="light" />
@@ -11,13 +14,13 @@ export default function Index() {
 
       <View style={{ gap: 10 }}>
         <Pressable
-        //TEST AV ONBOARDING FØRST ETTER LASTET NED (SE VID 03.10.25)
-        //Trykk på knappen, skriv r i terminal.
+          //TEST AV ONBOARDING FØRST ETTER LASTET NED (SE VID 03.10.25)
+          //Trykk på knappen, skriv r i terminal.
           onPress={async () => {
             const before = await AsyncStorage.getItem('hasCompletedOnboarding');
             await AsyncStorage.removeItem('hasCompletedOnboarding');
             const after = await AsyncStorage.getItem('hasCompletedOnboarding');
-            
+
             console.log('🧹 BEFORE:', before);
             console.log('🧹 AFTER:', after);
             alert(
@@ -32,6 +35,14 @@ export default function Index() {
             🧹 Clear & Test as New User
           </Text>
         </Pressable>
+      </View>
+
+      <View>
+        <TouchableOpacity
+          onPress={() => router.push('/onboarding')}
+        >
+          <Text style={styles.text}>Go to onboarding</Text>
+        </TouchableOpacity>
       </View>
     </View>
   );
