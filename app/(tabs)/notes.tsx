@@ -5,8 +5,9 @@ import { DEFAULT_NOTE_FOLDER, DEFAULT_NOTE_FOLDERS, DEFAULT_NOTES } from '@/cons
 import { STORAGE_KEYS } from '@/constants/storage';
 import { usePersistedState } from '@/hooks/usePersistedState';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -115,6 +116,25 @@ const NotesScreen = () => {
 
   // Ref for å lukke åpne swipeable notes
   const noteSwipeableRefs = useRef<{ [key: string]: NoteItemRef | null }>({});
+
+  // Re-load notes fra AsyncStorage når skjermen kommer i fokus
+  useFocusEffect(
+    useCallback(() => {
+      const reloadNotes = async () => {
+        try {
+          const storedValue = await AsyncStorage.getItem(STORAGE_KEYS.NOTES);
+          if (storedValue !== null) {
+            const parsed = JSON.parse(storedValue) as Note[];
+            setNotes(parsed);
+          }
+        } catch (error) {
+          console.error('Error reloading notes:', error);
+        }
+      };
+      
+      reloadNotes();
+    }, [])
+  );
 
   // Finn nåværende mappe
   const currentFolder = folders.find(f => f.id === currentFolderId) || folders[0];

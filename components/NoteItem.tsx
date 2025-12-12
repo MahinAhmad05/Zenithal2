@@ -1,4 +1,5 @@
 import { Note } from '@/app/(tabs)/notes';
+import colors from '@/constants/colors';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { forwardRef, useImperativeHandle, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -114,6 +115,8 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: 14,
         paddingBottom: 20,
+        borderTopWidth: 1,
+        borderTopColor: colors.zenithalGray
     },
     textWrapper: {
         flex: 1,

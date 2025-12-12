@@ -2,20 +2,22 @@ import { Note } from '@/app/(tabs)/notes';
 import colors from '@/constants/colors';
 import { STORAGE_KEYS } from '@/constants/storage';
 import { usePersistedState } from '@/hooks/usePersistedState';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { HeaderBackButton } from '@react-navigation/elements';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
-    ActivityIndicator,
-    KeyboardAvoidingView,
-    Platform,
-    Pressable,
-    StyleSheet,
-    Text,
-    TextInput,
-    View
+  ActivityIndicator,
+  Dimensions, Image,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
 
 const NoteEditor = () => {
   const router = useRouter();
@@ -46,6 +48,56 @@ const NoteEditor = () => {
       }
     }
   }, [noteId, notes, isLoadingNotes, router]);
+
+
+  //Header
+  const navigation = useNavigation();
+  const { width: screenWidth } = Dimensions.get('window');
+  const backButtonSize = screenWidth * 0.075;
+
+  useEffect(() => {
+    navigation.setOptions({
+      headerTitle: () => '',
+      headerBackTitle: '',
+      headerStyle: { backgroundColor: colors.background },
+      headerShadowVisible: false,
+      headerLeft: (props: any) => (
+        <HeaderBackButton
+          {...props}
+          backImage={() => (
+            <Image
+              source={require('@/assets/images/headerBack.png')}
+              style={{ width: backButtonSize, height: backButtonSize }}
+              resizeMode="contain"
+            />
+          )}
+          onPress={() => navigation.goBack()}
+        />
+      ),
+      //Save-button
+      headerRight: () => (
+        hasChanges ? (
+          <Pressable
+            onPress={handleSave}
+            style={{
+              paddingVertical: 8,
+              paddingHorizontal: 16,
+              backgroundColor: colors.charcoal,
+              borderRadius: 8,
+              borderWidth: 0.8,
+              borderColor: colors.zenithalGold,
+              marginRight: 10,
+            }}
+          >
+            <Text style={{ color: colors.zenithalGray, fontSize: 16, fontWeight: '600' }}>
+              Save
+            </Text>
+          </Pressable>
+        ) : null
+      ),
+    });
+  }, [navigation, hasChanges]);
+
 
   // Track endringer
   useEffect(() => {
@@ -98,23 +150,6 @@ const NoteEditor = () => {
         style={styles.container}
         keyboardVerticalOffset={0}
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <Pressable onPress={handleBack} style={styles.backButton}>
-            <MaterialCommunityIcons
-              name="arrow-left"
-              size={28}
-              color="white"
-            />
-          </Pressable>
-          
-          {hasChanges && (
-            <Pressable onPress={handleSave} style={styles.saveButton}>
-              <Text style={styles.saveButtonText}>Save</Text>
-            </Pressable>
-          )}
-        </View>
-
         {/* Content */}
         <View style={styles.contentContainer}>
           <TextInput
@@ -126,9 +161,9 @@ const NoteEditor = () => {
             multiline={false}
             returnKeyType="next"
           />
-          
+
           <View style={styles.divider} />
-          
+
           <TextInput
             style={styles.contentInput}
             placeholder="Start writing..."
@@ -161,13 +196,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 15,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.charcoal,
-  },
-  backButton: {
-    padding: 5,
   },
   saveButton: {
     paddingVertical: 8,
@@ -185,19 +213,19 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   titleInput: {
-    fontSize: 28,
+    fontSize: 30,
     fontWeight: '700',
     color: 'white',
     marginBottom: 10,
   },
   divider: {
     height: 1,
-    backgroundColor: colors.charcoal,
+    backgroundColor: colors.zenithalGray,
     marginBottom: 15,
   },
   contentInput: {
     flex: 1,
-    fontSize: 17,
+    fontSize: 18,
     color: 'white',
     lineHeight: 24,
   },
