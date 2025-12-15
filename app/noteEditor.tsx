@@ -1,3 +1,4 @@
+
 import { Note } from '@/app/(tabs)/notes';
 import colors from '@/constants/colors';
 import { STORAGE_KEYS } from '@/constants/storage';
@@ -7,33 +8,33 @@ import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Dimensions, Image,
+  AppState,
+  Dimensions,
+  Image,
   KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
+  Platform, ScrollView, StyleSheet,
   Text,
   TextInput,
   View
 } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
-
-
+const panGesture = Gesture.Pan().onUpdate(() => {
+  // Vi trenger egentlig ikke gjøre noe her
+  // Bare å ha gesturen gjør at ScrollView får drag først
+});
 const NoteEditor = () => {
   const router = useRouter();
   const params = useLocalSearchParams<{ noteId: string }>();
   const noteId = params.noteId;
-
   const [notes, setNotes, isLoadingNotes] = usePersistedState<Note[]>(
     STORAGE_KEYS.NOTES,
     []
   );
-
   const [currentNote, setCurrentNote] = useState<Note | null>(null);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [hasChanges, setHasChanges] = useState(false);
-
   // Finn notatet og initialiser lokale states
   useEffect(() => {
     if (!isLoadingNotes && noteId) {
@@ -43,17 +44,15 @@ const NoteEditor = () => {
         setTitle(note.title);
         setContent(note.content);
       } else {
-        // Note ikke funnet - gå tilbake
         router.back();
       }
     }
   }, [noteId, notes, isLoadingNotes, router]);
-
-  const handleSave = useCallback(() => {
-    if (!currentNote) return;
-
-    setNotes((currentNotes) =>
-      currentNotes.map((n) =>
+  // Lagre notatet
+  const saveNote = useCallback(() => {
+    if (!currentNote || !hasChanges) return;
+    setNotes(currentNotes =>
+      currentNotes.map(n =>
         n.id === currentNote.id
           ? {
             ...n,
@@ -64,16 +63,26 @@ const NoteEditor = () => {
           : n
       )
     );
-
     setHasChanges(false);
+  }, [currentNote, title, content, hasChanges, setNotes]);
+  // Lagre og gå tilbake
+  const handleBack = useCallback(() => {
+    saveNote();
     router.back();
-  }, [currentNote, title, content, setNotes, router]);
-
-  //Header
+  }, [saveNote, router]);
+  // AppState autosave
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', state => {
+      if (state === 'inactive' || state === 'background') {
+        saveNote();
+      }
+    });
+    return () => sub.remove();
+  }, [saveNote]);
+  // Header med back-knapp som lagrer
   const navigation = useNavigation();
   const { width: screenWidth } = Dimensions.get('window');
   const backButtonSize = screenWidth * 0.075;
-
   useLayoutEffect(() => {
     navigation.setOptions({
       headerTitle: () => '',
@@ -90,34 +99,11 @@ const NoteEditor = () => {
               resizeMode="contain"
             />
           )}
-          onPress={() => navigation.goBack()}
+          onPress={handleBack}
         />
       ),
-      //Save-button
-      headerRight: () => (
-        <Pressable
-          disabled={!hasChanges}
-          onPress={handleSave}
-          style={{
-            paddingVertical: 8,
-            paddingHorizontal: 16,
-            backgroundColor: colors.charcoal,
-            borderRadius: 8,
-            borderWidth: 0.8,
-            borderColor: colors.zenithalGold,
-            marginRight: 10,
-            opacity: hasChanges ? 1 : 0,
-          }}
-        >
-          <Text style={{ color: colors.zenithalGray, fontSize: 16, fontWeight: '600' }}>
-            Save
-          </Text>
-        </Pressable>
-      ),
     });
-  }, [navigation, hasChanges, handleSave]);
-
-
+  }, [navigation, handleBack]);
   // Track endringer
   useEffect(() => {
     if (currentNote) {
@@ -125,11 +111,6 @@ const NoteEditor = () => {
       setHasChanges(changed);
     }
   }, [title, content, currentNote]);
-
-  const handleBack = () => {
-    router.back();
-  };
-
   if (isLoadingNotes || !currentNote) {
     return (
       <SafeAreaView style={styles.page} edges={['top', 'bottom']}>
@@ -140,43 +121,45 @@ const NoteEditor = () => {
       </SafeAreaView>
     );
   }
-
   return (
-    <SafeAreaView style={styles.page} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.page} edges={[]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.container}
+        style={{ flex: 1 }}
         keyboardVerticalOffset={0}
       >
-        {/* Content */}
-        <View style={styles.contentContainer}>
-          <TextInput
-            style={styles.titleInput}
-            placeholder="Title"
-            placeholderTextColor={colors.zenithalGray}
-            value={title}
-            onChangeText={setTitle}
-            multiline={false}
-            returnKeyType="next"
-          />
-
-          <View style={styles.divider} />
-
-          <TextInput
-            style={styles.contentInput}
-            placeholder="Start writing..."
-            placeholderTextColor={colors.zenithalGray}
-            value={content}
-            onChangeText={setContent}
-            multiline={true}
-            textAlignVertical="top"
-          />
-        </View>
+        <GestureDetector gesture={panGesture}>
+          <ScrollView
+            contentContainerStyle={styles.contentContainer}
+            keyboardShouldPersistTaps="handled" // trykk utenfor lukker tastaturet
+            keyboardDismissMode="on-drag"       // dra ned for å lukke tastaturet på iOS
+          >
+            <TextInput
+              style={styles.titleInput}
+              placeholder="Title"
+              placeholderTextColor={colors.zenithalGray}
+              value={title}
+              onChangeText={setTitle}
+              onBlur={saveNote}
+              multiline={false}
+              returnKeyType="next"
+            />
+            <TextInput
+              style={styles.contentInput}
+              placeholder="Start writing..."
+              placeholderTextColor={colors.zenithalGray}
+              value={content}
+              onChangeText={setContent}
+              onBlur={saveNote}
+              multiline
+              textAlignVertical="top"
+            />
+          </ScrollView>
+        </GestureDetector>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
-
 const styles = StyleSheet.create({
   page: {
     flex: 1,
@@ -184,49 +167,28 @@ const styles = StyleSheet.create({
   },
   container: {
     flex: 1,
+    paddingTop: 10,
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  saveButton: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    backgroundColor: colors.zenithalGold,
-    borderRadius: 8,
-  },
-  saveButtonText: {
-    color: colors.background,
-    fontSize: 16,
-    fontWeight: '600',
-  },
   contentContainer: {
-    flex: 1,
     padding: 20,
+    paddingBottom: 500,
   },
   titleInput: {
-    fontSize: 30,
+    fontSize: 28,
     fontWeight: '700',
     color: 'white',
-    marginBottom: 10,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: colors.zenithalGray,
-    marginBottom: 15,
+    marginBottom: 20,
   },
   contentInput: {
     flex: 1,
-    fontSize: 18,
+    fontSize: 16,
     color: 'white',
     lineHeight: 24,
   },
 });
-
 export default NoteEditor;
