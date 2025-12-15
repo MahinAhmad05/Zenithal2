@@ -4,7 +4,7 @@ import { STORAGE_KEYS } from '@/constants/storage';
 import { usePersistedState } from '@/hooks/usePersistedState';
 import { HeaderBackButton } from '@react-navigation/elements';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Dimensions, Image,
@@ -49,13 +49,32 @@ const NoteEditor = () => {
     }
   }, [noteId, notes, isLoadingNotes, router]);
 
+  const handleSave = useCallback(() => {
+    if (!currentNote) return;
+
+    setNotes((currentNotes) =>
+      currentNotes.map((n) =>
+        n.id === currentNote.id
+          ? {
+            ...n,
+            title: title.trim(),
+            content: content.trim(),
+            updatedAt: Date.now(),
+          }
+          : n
+      )
+    );
+
+    setHasChanges(false);
+    router.back();
+  }, [currentNote, title, content, setNotes, router]);
 
   //Header
   const navigation = useNavigation();
   const { width: screenWidth } = Dimensions.get('window');
   const backButtonSize = screenWidth * 0.075;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     navigation.setOptions({
       headerTitle: () => '',
       headerBackTitle: '',
@@ -76,27 +95,27 @@ const NoteEditor = () => {
       ),
       //Save-button
       headerRight: () => (
-        hasChanges ? (
-          <Pressable
-            onPress={handleSave}
-            style={{
-              paddingVertical: 8,
-              paddingHorizontal: 16,
-              backgroundColor: colors.charcoal,
-              borderRadius: 8,
-              borderWidth: 0.8,
-              borderColor: colors.zenithalGold,
-              marginRight: 10,
-            }}
-          >
-            <Text style={{ color: colors.zenithalGray, fontSize: 16, fontWeight: '600' }}>
-              Save
-            </Text>
-          </Pressable>
-        ) : null
+        <Pressable
+          disabled={!hasChanges}
+          onPress={handleSave}
+          style={{
+            paddingVertical: 8,
+            paddingHorizontal: 16,
+            backgroundColor: colors.charcoal,
+            borderRadius: 8,
+            borderWidth: 0.8,
+            borderColor: colors.zenithalGold,
+            marginRight: 10,
+            opacity: hasChanges ? 1 : 0,
+          }}
+        >
+          <Text style={{ color: colors.zenithalGray, fontSize: 16, fontWeight: '600' }}>
+            Save
+          </Text>
+        </Pressable>
       ),
     });
-  }, [navigation, hasChanges]);
+  }, [navigation, hasChanges, handleSave]);
 
 
   // Track endringer
@@ -106,27 +125,6 @@ const NoteEditor = () => {
       setHasChanges(changed);
     }
   }, [title, content, currentNote]);
-
-  const handleSave = () => {
-    if (!currentNote) return;
-
-    setNotes((currentNotes) => {
-      return currentNotes.map(n => {
-        if (n.id === currentNote.id) {
-          return {
-            ...n,
-            title: title.trim(),
-            content: content.trim(),
-            updatedAt: Date.now(),
-          };
-        }
-        return n;
-      });
-    });
-
-    setHasChanges(false);
-    router.back();
-  };
 
   const handleBack = () => {
     router.back();
