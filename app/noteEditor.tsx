@@ -179,14 +179,14 @@ const styles = StyleSheet.create({
     paddingBottom: 500,
   },
   titleInput: {
-    fontSize: 28,
+    fontSize: 30,
     fontWeight: '700',
     color: 'white',
     marginBottom: 20,
   },
   contentInput: {
     flex: 1,
-    fontSize: 16,
+    fontSize: 16.5,
     color: 'white',
     lineHeight: 24,
   },
