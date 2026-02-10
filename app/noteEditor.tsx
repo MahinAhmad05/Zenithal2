@@ -5,24 +5,21 @@ import { STORAGE_KEYS } from '@/constants/storage';
 import { usePersistedState } from '@/hooks/usePersistedState';
 import { HeaderBackButton } from '@react-navigation/elements';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   AppState,
   Dimensions,
   Image,
-  KeyboardAvoidingView,
-  Platform, ScrollView, StyleSheet,
+  Keyboard,
+  Platform,
+  ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   View
 } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
-const panGesture = Gesture.Pan().onUpdate(() => {
-  // Vi trenger egentlig ikke gjøre noe her
-  // Bare å ha gesturen gjør at ScrollView får drag først
-});
 const NoteEditor = () => {
   const router = useRouter();
   const params = useLocalSearchParams<{ noteId: string }>();
@@ -35,6 +32,11 @@ const NoteEditor = () => {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [hasChanges, setHasChanges] = useState(false);
+  
+  const scrollViewRef = useRef<ScrollView>(null);
+  const contentInputRef = useRef<TextInput>(null);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const contentHeight = useRef(0);
   // Finn notatet og initialiser lokale states
   useEffect(() => {
     if (!isLoadingNotes && noteId) {
@@ -48,6 +50,19 @@ const NoteEditor = () => {
       }
     }
   }, [noteId, notes, isLoadingNotes, router]);
+  // Keyboard listeners
+  useEffect(() => {
+    const showSub = Keyboard.addListener('keyboardDidShow', (e) => {
+      setKeyboardHeight(e.endCoordinates.height);
+    });
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardHeight(0);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
   // Lagre notatet
   const saveNote = useCallback(() => {
     if (!currentNote || !hasChanges) return;
@@ -103,7 +118,7 @@ const NoteEditor = () => {
         />
       ),
     });
-  }, [navigation, handleBack]);
+  }, [navigation, handleBack, backButtonSize]);
   // Track endringer
   useEffect(() => {
     if (currentNote) {
@@ -111,6 +126,18 @@ const NoteEditor = () => {
       setHasChanges(changed);
     }
   }, [title, content, currentNote]);
+  // Håndter når TextInput's størrelse endres (når bruker legger til linjer)
+  const handleContentSizeChange = useCallback((event: any) => {
+    const newHeight = event.nativeEvent.contentSize.height;
+    contentHeight.current = newHeight;
+    
+    // Hvis tastaturet er åpent, scroll til bunnen
+    if (keyboardHeight > 0) {
+      setTimeout(() => {
+        scrollViewRef.current?.scrollToEnd({ animated: true });
+      }, 50);
+    }
+  }, [keyboardHeight]);
   if (isLoadingNotes || !currentNote) {
     return (
       <SafeAreaView style={styles.page} edges={['top', 'bottom']}>
@@ -122,52 +149,53 @@ const NoteEditor = () => {
     );
   }
   return (
-    <SafeAreaView style={styles.page} edges={[]}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={{ flex: 1 }}
-        keyboardVerticalOffset={0}
-      >
-        <GestureDetector gesture={panGesture}>
-          <ScrollView
-            contentContainerStyle={styles.contentContainer}
-            keyboardShouldPersistTaps="handled" // trykk utenfor lukker tastaturet
-            keyboardDismissMode="on-drag"       // dra ned for å lukke tastaturet på iOS
-          >
-            <TextInput
-              style={styles.titleInput}
-              placeholder="Title"
-              placeholderTextColor={colors.zenithalGray}
-              value={title}
-              onChangeText={setTitle}
-              onBlur={saveNote}
-              multiline={false}
-              returnKeyType="next"
-            />
-            <TextInput
-              style={styles.contentInput}
-              placeholder="Start writing..."
-              placeholderTextColor={colors.zenithalGray}
-              value={content}
-              onChangeText={setContent}
-              onBlur={saveNote}
-              multiline
-              textAlignVertical="top"
-            />
-          </ScrollView>
-        </GestureDetector>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    <View style={styles.page}>
+      <SafeAreaView edges={[]} style={{ flex: 1 }}>
+        <ScrollView
+          ref={scrollViewRef}
+          contentContainerStyle={[
+            styles.contentContainer,
+            { paddingBottom: Math.max(keyboardHeight, 100) }
+          ]}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+          showsVerticalScrollIndicator={false}
+        >
+          <TextInput
+            style={styles.titleInput}
+            placeholder="Title"
+            placeholderTextColor={colors.zenithalGray}
+            value={title}
+            onChangeText={setTitle}
+            onBlur={saveNote}
+            multiline={false}
+            returnKeyType="next"
+            onSubmitEditing={() => {
+              contentInputRef.current?.focus();
+            }}
+          />
+          <TextInput
+            ref={contentInputRef}
+            style={styles.contentInput}
+            placeholder="Start writing..."
+            placeholderTextColor={colors.zenithalGray}
+            value={content}
+            onChangeText={setContent}
+            onBlur={saveNote}
+            multiline
+            textAlignVertical="top"
+            scrollEnabled={false}
+            onContentSizeChange={handleContentSizeChange}
+          />
+        </ScrollView>
+      </SafeAreaView>
+    </View>
   );
 };
 const styles = StyleSheet.create({
   page: {
     flex: 1,
     backgroundColor: colors.background,
-  },
-  container: {
-    flex: 1,
-    paddingTop: 10,
   },
   loadingContainer: {
     flex: 1,
@@ -176,7 +204,6 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     padding: 20,
-    paddingBottom: 500,
   },
   titleInput: {
     fontSize: 30,
@@ -185,10 +212,10 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   contentInput: {
-    flex: 1,
     fontSize: 16.5,
     color: 'white',
     lineHeight: 24,
+    minHeight: 500,
   },
 });
 export default NoteEditor;
