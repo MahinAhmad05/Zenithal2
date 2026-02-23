@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
         minHeight: 27,
     },
     taskTitle: {
-        fontSize: 17,
+        fontSize: 18,
     },
     taskInput: {
         fontSize: 17,
