@@ -75,6 +75,8 @@ const styles = StyleSheet.create({
     tabbar: {
         position: 'absolute', 
         bottom: 18,
+        left: 0, // stretch the bar across the screen (minus marginHorizontal)
+        right: 0,
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',

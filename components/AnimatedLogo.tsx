@@ -24,7 +24,7 @@ const LogoAnimated: React.FC<LogoAnimatedProps> = ({
     opacity.value = withTiming(1, { duration });
     top.value = withTiming(endPosition.top, { duration });
     left.value = withTiming(endPosition.left, { duration });
-  }, [duration, endPosition, startPosition]);
+  }, [duration, endPosition.top, endPosition.left, opacity, top, left]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     position: 'absolute',

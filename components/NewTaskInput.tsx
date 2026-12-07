@@ -3,7 +3,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-// NY: Partial Task type uten folderId - brukes ved input
+// Task without folderId, used for input (folderId is added in TodoScreen)
 type TaskInput = {
     id: string;
     title: string;
@@ -22,7 +22,7 @@ const NewTaskInput = ({ onAdd, onCancel }: NewTaskInputProps) => {
         if (!newTask.trim()) {
             return;
         }
-        // ENDRET: Sender bare id, title og isFinished - folderId legges til i TodoScreen
+        // Sends only id, title and isFinished. folderId is added in TodoScreen
         onAdd({ id: '', title: newTask, isFinished: false });
         setNewTask('');
     };

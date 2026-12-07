@@ -1,25 +1,11 @@
-import { StatusBar } from "expo-status-bar"; //Viser batteri+tid øverst
-import { StyleSheet, Text, View } from "react-native";
+import ComingSoon from '@/components/ComingSoon';
 
-export default function Index() {
+export default function LearnScreen() {
   return (
-    <View style={styles.container}>
-      {/*Viser batteri+tid øverst*/}
-      <StatusBar style="light"/> 
-
-      <Text style={styles.text}>LEARN</Text>
-    </View>
+    <ComingSoon
+      title="Learn"
+      icon="book-sharp"
+      description="Build new skills with short lessons and goals you can follow over time."
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    backgroundColor: "green",
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center"
-  },
-  text: {
-    color: "white"
-  }
-})

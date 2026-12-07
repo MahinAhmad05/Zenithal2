@@ -1,50 +1,79 @@
-# Welcome to your Expo app 👋
+# Zenithal
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A self-improvement app that brings tasks, learning, notes and training into one
+place. Built with React Native, Expo and TypeScript.
 
-## Get started
+> **Status:** work in progress, built in my spare time. The onboarding and the
+> to-do module are done. Learn, Notes, Profile, Activity, Settings and the store
+> are planned and show a "Coming soon" screen for now.
 
-1. Install dependencies
+## Features
 
-   ```bash
-   npm install
-   ```
+- **Onboarding** with an animated logo and a step indicator, shown once on the
+  first start.
+- **To-do**
+  - Tasks organized in folders, with a default folder that cannot be deleted
+  - Add, edit and complete tasks, and swipe to delete
+  - Search within the current folder
+  - Clear all finished tasks, with a confirmation dialog
+  - Animated lists, menus and modals
+- **Custom animated tab bar** at the bottom of the screen.
+- **Local storage:** tasks and folders are saved on the device between sessions.
 
-2. Start the app
+## Tech stack
 
-   ```bash
-   npx expo start
-   ```
+- React Native 0.81 and Expo SDK 54
+- Expo Router (file-based routing)
+- TypeScript
+- React Native Reanimated and Gesture Handler
+- AsyncStorage
 
-In the output, you'll find options to open the app in a
+## Project structure
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+app/              Screens and routes (Expo Router)
+  (tabs)/         Bottom tabs: Learn, Notes, Profile, To-do, Activity
+  onboarding.tsx  First-start onboarding
+components/       Reusable UI: tab bar, task item, modals, ComingSoon
+hooks/            usePersistedState: React state that is saved to AsyncStorage
+constants/        Colors, storage keys and default data
+assets/           Icons and images
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## Getting started
 
-## Learn more
+You need Node.js (LTS) and the Expo Go app on your phone, or an Android
+emulator.
 
-To learn more about developing your project with Expo, look at the following resources:
+```
+npm install
+npx expo start
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Scan the QR code with Expo Go (Android) or the Camera app (iOS).
 
-## Join the community
+In development builds, the Activity tab has a small tool that restarts the
+onboarding, so the app can be tested as a new user. It is only shown when
+`__DEV__` is true.
 
-Join our community of developers creating universal apps.
+## Privacy and security notes
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- The app has no account, no backend and makes no network calls of its own.
+  All data stays on the device.
+- Tasks are stored in AsyncStorage, which is not encrypted. That is fine for
+  to-do items, but sensitive data such as tokens, passwords or personal data
+  would be stored with `expo-secure-store` (iOS Keychain and Android Keystore).
+- If stored data cannot be read, the app falls back to default values instead
+  of crashing.
+
+## Roadmap
+
+- Learn: short lessons and learning goals
+- Notes: notes in folders (storage keys are already reserved)
+- Activity: training and activity tracking
+- Profile and settings
+- Tests for the to-do logic
+
+## Author
+
+Mahin Ahmad - [LinkedIn](https://www.linkedin.com/in/mahin-ahmad-ba5840352/)

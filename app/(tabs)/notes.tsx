@@ -1,25 +1,11 @@
-import { StatusBar } from "expo-status-bar"; //Viser batteri+tid øverst
-import { StyleSheet, Text, View } from "react-native";
+import ComingSoon from '@/components/ComingSoon';
 
-export default function notes() {
+export default function NotesScreen() {
   return (
-    <View style={styles.container}>
-      {/*Viser batteri+tid øverst*/}
-      <StatusBar style="light"/> 
-
-      <Text style={styles.text}>NOTES</Text>
-    </View>
+    <ComingSoon
+      title="Notes"
+      icon="reader"
+      description="Keep your ideas and notes in one place, organized in folders like your tasks."
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    backgroundColor: "pink",
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center"
-  },
-  text: {
-    color: "white"
-  },
-})

@@ -1,6 +1,7 @@
-//Appen starter → app/index.tsx kjører først
-//Denne sjekker om onboarding er completed, hvis true: redirect til (tabs). Ellers, onboarding først.
+// Entry point: app/index.tsx runs first when the app starts.
+// Redirects to (tabs) if onboarding is completed, otherwise to onboarding.
 import colors from '@/constants/colors';
+import { STORAGE_KEYS } from '@/constants/storage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -12,7 +13,7 @@ export default function Index() {
   useEffect(() => {
     const checkOnboarding = async () => {
       try {
-        const status = await AsyncStorage.getItem('hasCompletedOnboarding');
+        const status = await AsyncStorage.getItem(STORAGE_KEYS.ONBOARDING_COMPLETED);
         setHasCompletedOnboarding(status === 'true'); 
       } catch (error) {
         console.error('Failed to read onboarding status:', error);
@@ -31,7 +32,7 @@ export default function Index() {
     );
   }
 
-  // Redirect basert på onboarding status
+  // Redirect based on onboarding status
   if (hasCompletedOnboarding) {
     return <Redirect href="/(tabs)" />;
   } else {

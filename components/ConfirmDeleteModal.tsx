@@ -32,7 +32,7 @@ const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
           style={styles.modalContent}
           onPress={(e) => e.stopPropagation()}
         >
-          {/* Header med advarsel */}
+          {/* Header with warning */}
           <View style={styles.header}>
             <Text style={styles.message}>{message}</Text>
           </View>

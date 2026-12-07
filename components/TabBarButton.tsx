@@ -20,7 +20,7 @@ type TabBarButtonProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-//The compnent (TabBarButton) which uses TabBarButtonProps defined above.
+//The component (TabBarButton) which uses TabBarButtonProps defined above.
 const TabBarButton: React.FC<TabBarButtonProps> = ({
   isFocused,
   label,
@@ -37,7 +37,7 @@ const TabBarButton: React.FC<TabBarButtonProps> = ({
    * The transition is done with a “spring animation.”*/
   useEffect(() => {
     scale.value = withSpring(isFocused ? 1 : 0, { duration: 250 });
-  }, [isFocused]);
+  }, [isFocused, scale]);
 
   /*** Animated style for icon:
    * When scale 0 → 1 (pressed):

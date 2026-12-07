@@ -1,5 +1,6 @@
 import AnimatedLogo from '@/components/AnimatedLogo';
 import colors from '@/constants/colors';
+import { STORAGE_KEYS } from '@/constants/storage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Stack, router } from 'expo-router';
 import React, { useState } from 'react';
@@ -8,15 +9,15 @@ import Animated, { SlideInRight, SlideOutLeft } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const { width: screenWidth } = Dimensions.get('window');
-const bildeSize = screenWidth * 1.2;
-const bildeMargin = screenWidth * 0.1;
+const imageSize = screenWidth * 1.2;
+const imageMargin = screenWidth * 0.1;
 
 const onboardingSteps = [
   { image: null, title: 'Welcome to ZENITHAL', description: '' },
-  { image: require('@/assets/images/telefon.png'), title: 'Side 2', description: 'Teksten skal være like lang som side 3' },
-  { image: require('@/assets/images/telefon.png'), title: 'Side 3', description: 'Learn by building 24 projects with React Native and Expo to be better' },
-  { image: require('@/assets/images/telefon.png'), title: 'Side 4', description: 'Teksten skal være like lang som side 3' },
-  { image: require('@/assets/images/telefon.png'), title: 'Side 5', description: 'Teksten skal være like lang som side 3' },
+  { image: require('@/assets/images/telefon.png'), title: 'Tasks', description: 'Plan your day with tasks and folders, and tick them off as you go.' },
+  { image: require('@/assets/images/telefon.png'), title: 'Learn', description: 'Build new skills with short lessons and goals you can follow over time.' },
+  { image: require('@/assets/images/telefon.png'), title: 'Notes', description: 'Keep your ideas and notes in one place, organized the way you like.' },
+  { image: require('@/assets/images/telefon.png'), title: 'Activity', description: 'Track your training and daily activity to stay consistent every week.' },
   { image: null, title: 'A new lifestyle awaits', description: '' },
 ];
 
@@ -43,7 +44,7 @@ export default function OnboardingScreen() {
 
   const endOnboarding = async () => {
     try {
-      await AsyncStorage.setItem('hasCompletedOnboarding', 'true');
+      await AsyncStorage.setItem(STORAGE_KEYS.ONBOARDING_COMPLETED, 'true');
     } catch (error) {
       console.error('Error saving onboarding status:', error);
     }
@@ -54,7 +55,7 @@ export default function OnboardingScreen() {
     <View style={styles.page}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      {/* Stegindikator */}
+      {/* Step indicator */}
       {screenIndex !== 0 && screenIndex !== onboardingSteps.length - 1 && (
         <View style={[styles.stepIndicatorContainer, { marginTop: insets.top + 10 }]}>
           {onboardingSteps.map((_, idx) => (
@@ -68,7 +69,7 @@ export default function OnboardingScreen() {
         </View>
       )}
 
-      {/* Hovedinnhold */}
+      {/* Main content */}
       <View style={styles.pageContent}>
         {screenIndex === 0 || screenIndex === onboardingSteps.length - 1 ? (
           <AnimatedLogo key={`logo-${screenIndex}`} />
@@ -84,7 +85,7 @@ export default function OnboardingScreen() {
         )}
       </View>
 
-      {/* Footer med tekst */}
+      {/* Footer with text */}
       <View style={[styles.footer, { paddingBottom: insets.bottom + 20 }]}>
         <Animated.Text
           key={`title-${screenIndex}`}
@@ -140,22 +141,20 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   image: {
-    width: bildeSize,
-    height: bildeSize,
-    margin: bildeMargin,
+    width: imageSize,
+    height: imageSize,
+    margin: imageMargin,
   },
   title: {
     color: '#FDFDFD',
-    fontFamily: 'InterBlack',
     letterSpacing: 1.3,
     marginVertical: 10,
     textAlign: 'left',
-    fontWeight: '500',
+    fontWeight: '900',
   },
   description: {
     color: colors.zenithalGray,
     fontSize: 20,
-    fontFamily: 'Inter',
     lineHeight: 28,
     textAlign: 'left',
     fontWeight: '600',
@@ -179,8 +178,8 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: '#FDFDFD',
-    fontFamily: 'InterSemi',
     fontSize: 16,
+    fontWeight: '600',
     padding: 15,
     paddingHorizontal: 25,
   },

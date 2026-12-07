@@ -25,7 +25,7 @@ import Animated, {
   FadeInDown,
   FadeOutUp,
   SharedValue,
-  useAnimatedStyle, useSharedValue
+  useAnimatedStyle
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -42,7 +42,7 @@ export type Folder = {
   isDefault?: boolean;
 };
 
-// Right swipe-action for slette mappe
+// Right swipe action for deleting a folder
 const FolderRightActions = ({
   dragX,
   onDelete,
@@ -112,17 +112,16 @@ const TodoScreen = () => {
   const [folderToDelete, setFolderToDelete] = useState<string | null>(null);
   const [isDeletingFinished, setIsDeletingFinished] = useState(false);
   const [isTaskMenuOpen, setIsTaskMenuOpen] = useState(false);
-  const [isAnySwipeableOpen, setIsAnySwipeableOpen] = useState(false);
   
-  // Ref for å lukke åpne swipeable folders
+  // Refs for closing open swipeable folders
   const swipeableRefs = useRef<{ [key: string]: any }>({});  
-  // Ref for å lukke åpne swipeable tasks
+  // Refs for closing open swipeable tasks
   const taskSwipeableRefs = useRef<{ [key: string]: TaskListItemRef | null }>({});
 
-  // Finn nåværende mappe
-  const currentFolder = folders.find(f => f.id === currentFolderId) || folders[0];
+  // Find the current folder (falls back to the default folder if none is left)
+  const currentFolder = folders.find(f => f.id === currentFolderId) ?? folders[0] ?? DEFAULT_FOLDER;
 
-  // Filtrer tasks
+  // Filter tasks
   const filteredTasks = tasks
     .filter((task) => task.folderId === currentFolderId)
     .filter((task) => {
@@ -141,17 +140,13 @@ const TodoScreen = () => {
       return a.isFinished ? 1 : -1;
     });
 
-  // Metoder for handling
+  // Task actions
+  // State is updated immutably (new task objects), so React and the React Compiler see the change
   const onItemPressed = (taskId: string) => {
-    closeAllSwipeables(); // Lukk swipeables når bruker trykker på en task
-    setTasks((currentTasks) => {
-      const updated = [...currentTasks];
-      const idx = updated.findIndex(t => t.id === taskId);
-      if (idx !== -1) {
-        updated[idx].isFinished = !updated[idx].isFinished;
-      }
-      return updated;
-    });
+    closeAllSwipeables(); // Close swipeables when a task is pressed
+    setTasks((currentTasks) =>
+      currentTasks.map((t) => (t.id === taskId ? { ...t, isFinished: !t.isFinished } : t))
+    );
   };
 
   const deleteTask = (taskId: string) => {
@@ -159,12 +154,9 @@ const TodoScreen = () => {
   };
 
   const editTask = (taskId: string, newTitle: string) => {
-    setTasks((currentTasks) => {
-      const updated = [...currentTasks];
-      const idx = updated.findIndex(t => t.id === taskId);
-      if (idx !== -1) updated[idx].title = newTitle;
-      return updated;
-    });
+    setTasks((currentTasks) =>
+      currentTasks.map((t) => (t.id === taskId ? { ...t, title: newTitle } : t))
+    );
   };
 
   const handleAddTask = (newTask: Omit<Task, 'folderId'>) => {
@@ -202,6 +194,11 @@ const TodoScreen = () => {
   const confirmDeleteFolder = () => {
     if (!folderToDelete) return;
     const fid = folderToDelete;
+    // The default folder can never be deleted
+    if (folders.find(f => f.id === fid)?.isDefault) {
+      setFolderToDelete(null);
+      return;
+    }
     if (fid === currentFolderId) {
       const rem = folders.filter(f => f.id !== fid);
       if (rem.length > 0) setCurrentFolderId(rem[0].id);
@@ -216,7 +213,7 @@ const TodoScreen = () => {
     setFolderToDelete(null);
   };
 
-  // Metoder for sletting av alle ferdige tasks
+  // Deleting all finished tasks
   const deleteAllFinishedTasks = () => {
     setIsDeletingFinished(true);
     setIsTaskMenuOpen(false);
@@ -236,7 +233,7 @@ const TodoScreen = () => {
     setIsTaskMenuOpen(false);
   };
 
-  // Funksjon for å lukke alle swipeables
+  // Close all open swipeables
   const closeAllSwipeables = () => {
     Object.values(swipeableRefs.current).forEach((ref) => {
       ref?.close?.();
@@ -244,15 +241,7 @@ const TodoScreen = () => {
     Object.values(taskSwipeableRefs.current).forEach((ref) => {
       ref?.closeSwipeable?.();
     });
-    // Sett state til false umiddelbart
-    setIsAnySwipeableOpen(false);
   };
-
-  const contentHeight = useSharedValue(0);
-  const animatedStyleDropdown = useAnimatedStyle(() => ({
-    height: contentHeight.value,
-    opacity: contentHeight.value === 0 ? 0 : 1,
-  }));
 
   return (
     <KeyboardAvoidingView
@@ -279,7 +268,7 @@ const TodoScreen = () => {
                 style={styles.folderButton}
                 onPress={(e) => {
                   e?.stopPropagation?.();
-                  closeAllSwipeables(); // Lukk swipeables når folder-menyen åpnes
+                  closeAllSwipeables(); // Close swipeables when the folder menu opens
                   setIsFolderMenuOpen(!isFolderMenuOpen);
                 }}
               >
@@ -302,7 +291,8 @@ const TodoScreen = () => {
                   {folders.map((folder) => (
                     <Swipeable
                       key={folder.id}
-                      renderRightActions={(_, dragX) => (
+                      // The default folder has no delete action
+                      renderRightActions={folder.isDefault ? undefined : (_, dragX) => (
                         <FolderRightActions
                           dragX={dragX}
                           onDelete={() => deleteFolder(folder.id)}
@@ -342,7 +332,7 @@ const TodoScreen = () => {
               )}
             </View>
 
-            {/* Kontainer for menu + plussknapp */}
+            {/* Container for the menu and the plus button */}
             <View style={styles.topRightButtonsContainer}>
               {isTaskMenuOpen && (
                 <Animated.View
@@ -381,7 +371,7 @@ const TodoScreen = () => {
               <Pressable
                 onPress={(e) => {
                   e?.stopPropagation?.();
-                  closeAllSwipeables(); // Lukk swipeables når task-menyen åpnes
+                  closeAllSwipeables(); // Close swipeables when the task menu opens
                   setIsTaskMenuOpen(!isTaskMenuOpen);
                 }}
                 style={{ marginRight: 15 }}
@@ -396,7 +386,7 @@ const TodoScreen = () => {
 
               <Pressable
                 onPress={() => {
-                  closeAllSwipeables(); // Lukk swipeables når bruker åpner "add task"
+                  closeAllSwipeables(); // Close swipeables when "add task" opens
                   setIsAddingTask(true);
                 }}
               >
@@ -408,7 +398,7 @@ const TodoScreen = () => {
               </Pressable>
             </View>
 
-            {/* Search input (vises når isSearchVisible) */}
+            {/* Search input (shown when isSearchVisible) */}
             <View style={styles.searchContainer}>
               {isSearchVisible ? (
                 <View style={styles.searchInputContainer}>
@@ -432,7 +422,7 @@ const TodoScreen = () => {
               ) : null}
             </View>
 
-            {/* Liste over oppgaver */}
+            {/* Task list */}
             <FlatList
               data={filteredTasks}
               showsVerticalScrollIndicator={false}
@@ -450,21 +440,19 @@ const TodoScreen = () => {
                     onEdit={(newTitle) => editTask(item.id, newTitle)}
                     onEditStart={closeAllSwipeables}
                     onSwipeableOpen={() => {
-                      // Lukk alle andre swipeables når denne åpnes
+                      // Close all other swipeables when this one opens
                       Object.entries(taskSwipeableRefs.current).forEach(([id, ref]) => {
                         if (id !== item.id) {
                           ref?.closeSwipeable?.();
                         }
                       });
-                      setIsAnySwipeableOpen(true);
                     }}
-                    onSwipeableClose={() => setIsAnySwipeableOpen(false)}
                   />
                 </Animated.View>
               )}
             />
 
-            {/* Modal for legge til ny ToDo */}
+            {/* Modal for adding a new task */}
             <Modal
               visible={isAddingTask}
               transparent={true}
@@ -491,7 +479,7 @@ const TodoScreen = () => {
               </Pressable>
             </Modal>
 
-            {/* Modal for å lage ny mappe */}
+            {/* Modal for creating a new folder */}
             <Modal
               visible={isCreatingFolder}
               transparent={true}
@@ -535,14 +523,14 @@ const TodoScreen = () => {
               </Pressable>
             </Modal>
 
-            {/* Bekreft sletting modal - folders */}
+            {/* Confirm delete modal: folders */}
             <ConfirmDeleteModal
               visible={folderToDelete !== null}
               onConfirm={confirmDeleteFolder}
               onCancel={cancelDeleteFolder}
             />
 
-            {/* Bekreft sletting modal - finished tasks */}
+            {/* Confirm delete modal: finished tasks */}
             <ConfirmDeleteModal
               visible={isDeletingFinished}
               onConfirm={confirmDeleteFinished}

@@ -1,63 +1,49 @@
+import ComingSoon from '@/components/ComingSoon';
+import colors from '@/constants/colors';
+import { STORAGE_KEYS } from '@/constants/storage';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
-import { StatusBar } from "expo-status-bar";
-import { Pressable, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Pressable, StyleSheet, Text } from 'react-native';
 
-export default function Index() {
+export default function ActivityScreen() {
   const router = useRouter();
 
+  // Developer tool: resets the onboarding flag so the app can be tested as a new user.
+  // Only shown in development builds (__DEV__), never in a release build.
+  const restartOnboarding = async () => {
+    try {
+      await AsyncStorage.removeItem(STORAGE_KEYS.ONBOARDING_COMPLETED);
+    } catch (error) {
+      console.error('Failed to reset onboarding status:', error);
+    }
+    router.replace('/onboarding');
+  };
+
   return (
-    <View style={styles.container}>
-      <StatusBar style="light" />
-      <Text style={styles.text}>ACTIVITY</Text>
-
-
-      <View style={{ gap: 10 }}>
-        <Pressable
-          //TEST AV ONBOARDING FØRST ETTER LASTET NED (SE VID 03.10.25)
-          //Trykk på knappen, skriv r i terminal.
-          onPress={async () => {
-            const before = await AsyncStorage.getItem('hasCompletedOnboarding');
-            await AsyncStorage.removeItem('hasCompletedOnboarding');
-            const after = await AsyncStorage.getItem('hasCompletedOnboarding');
-
-            console.log('🧹 BEFORE:', before);
-            console.log('🧹 AFTER:', after);
-            alert(
-              `✅ AsyncStorage cleared!\n\n` +
-              `Before: ${before}\n` +
-              `After: ${after}`
-            );
-          }}
-          style={{ padding: 20, backgroundColor: 'red', borderRadius: 10 }}
-        >
-          <Text style={{ color: 'white', fontWeight: 'bold', textAlign: 'center' }}>
-            🧹 Clear & Test as New User
-          </Text>
+    <ComingSoon
+      title="Activity"
+      icon="barbell-sharp"
+      description="Track your training and daily activity to stay consistent."
+    >
+      {__DEV__ && (
+        <Pressable onPress={restartOnboarding} style={styles.devButton}>
+          <Text style={styles.devButtonText}>Dev: restart onboarding</Text>
         </Pressable>
-      </View>
-
-      <View>
-        <TouchableOpacity
-          onPress={() => router.push('/onboarding')}
-        >
-          <Text style={styles.text}>Go to onboarding</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
+      )}
+    </ComingSoon>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    backgroundColor: "orange",
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center"
+  devButton: {
+    marginTop: 40,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderRadius: 10,
+    backgroundColor: colors.charcoal,
   },
-  text: {
-    color: "white",
-    marginBottom: 20,
-    fontSize: 24
+  devButtonText: {
+    color: colors.zenithalGray,
+    fontSize: 14,
   },
-})
+});

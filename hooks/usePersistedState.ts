@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 type UsePersistedStateReturn<T> = [T, React.Dispatch<React.SetStateAction<T>>, boolean];
 
@@ -9,35 +9,37 @@ export function usePersistedState<T>(
 ): UsePersistedStateReturn<T> {
   const [state, setState] = useState<T>(initialValue);
   const [isLoading, setIsLoading] = useState(true);
+  // initialValue is only needed on the first load, so a ref keeps it out of the effect's dependencies
+  const initialValueRef = useRef(initialValue);
 
-  // Load data fra AsyncStorage ved mount
+  // Load data from AsyncStorage on mount
   useEffect(() => {
     const loadData = async () => {
       try {
         const storedValue = await AsyncStorage.getItem(storageKey);
         
         if (storedValue !== null) {
-          // Data finnes i storage - parse og bruk den
+          // Data exists in storage: parse and use it
           const parsed = JSON.parse(storedValue) as T;
           setState(parsed);
         } else {
-          // Ingen data i storage - lagre initialValue
-          await AsyncStorage.setItem(storageKey, JSON.stringify(initialValue));
+          // No data in storage: save initialValue
+          await AsyncStorage.setItem(storageKey, JSON.stringify(initialValueRef.current));
         }
       } catch (error) {
         console.error(`Error loading data for key "${storageKey}":`, error);
-        // Ved feil: bruk initialValue (app fortsatt brukbar)
+        // On error: keep initialValue (the app is still usable)
       } finally {
         setIsLoading(false);
       }
     };
 
     loadData();
-  }, [storageKey]); // Kun kjør ved mount eller hvis storageKey endres
+  }, [storageKey]); // Run only on mount or when storageKey changes
 
-  // Lagre til AsyncStorage hver gang state endres
+  // Save to AsyncStorage every time state changes
   useEffect(() => {
-    // Skip første render (data lastes i loadData)
+    // Skip until the first load is done (see loadData)
     if (isLoading) return;
 
     const saveData = async () => {

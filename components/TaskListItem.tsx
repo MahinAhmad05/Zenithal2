@@ -49,7 +49,7 @@ const RightActions = ({
     );
 };
 
-type TaskListItem = {
+type TaskListItemProps = {
     task: Task;
     onItemPressed: () => void;
     onDelete: () => void;
@@ -63,7 +63,7 @@ export type TaskListItemRef = {
     closeSwipeable: () => void;
 };
 
-const TaskListItem = forwardRef<TaskListItemRef, TaskListItem>(
+const TaskListItem = forwardRef<TaskListItemRef, TaskListItemProps>(
     ({ task, onItemPressed, onDelete, onEdit, onSwipeableOpen, onSwipeableClose, onEditStart }, ref) => {
         const [isEditing, setIsEditing] = useState(false);
         const [editText, setEditText] = useState(task.title);

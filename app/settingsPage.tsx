@@ -1,18 +1,19 @@
-//// app/settingsPage.tsx return the settings component.
+// Settings page (planned). Opened from the settings button in the header.
 
+import ComingSoon from '@/components/ComingSoon';
 import colors from "@/constants/colors";
 import { HeaderBackButton } from '@react-navigation/elements';
 import { useNavigation } from 'expo-router';
 import { useEffect } from 'react';
-import { Dimensions, Image, Text, View } from "react-native";
+import { Dimensions, Image } from "react-native";
 
-export default function settingsPage() {
+export default function SettingsPage() {
   const navigation = useNavigation();
   const { width: screenWidth } = Dimensions.get('window'); //Responsive images
   const backButtonSize = screenWidth * 0.075; // BackButton top left 7.5% of screen width
 
   useEffect(() => {
-    //Header in Settingspage
+    // Header on the settings page
     navigation.setOptions({
       headerTitle: () => (''),
       headerBackTitle: '',
@@ -33,11 +34,13 @@ export default function settingsPage() {
         />
       ),
     });
-  }, [navigation]);
+  }, [navigation, backButtonSize]);
 
   return (
-    <View>
-      <Text>Settings</Text>
-    </View>
+    <ComingSoon
+      title="Settings"
+      icon="settings-outline"
+      description="Notifications, appearance and your data, all in one place."
+    />
   );
 }

@@ -1,19 +1,19 @@
-// Zenithal-store
+// Zenithal store (planned). Opened from the store button in the header.
 
+import ComingSoon from '@/components/ComingSoon';
 import colors from "@/constants/colors";
 import { HeaderBackButton } from '@react-navigation/elements';
 import { useNavigation } from 'expo-router';
 import { useEffect } from 'react';
-import { Dimensions, Image, StyleSheet, View } from "react-native";
-import { WebView } from 'react-native-webview';
+import { Dimensions, Image } from "react-native";
 
-export default function zenithalStore() {
+export default function ZenithalStore() {
   const navigation = useNavigation();
   const { width: screenWidth } = Dimensions.get('window'); //Responsive images
   const backButtonSize = screenWidth * 0.075; // BackButton top left 7.5% of screen width
 
   useEffect(() => {
-    //Header in Zenithal-Store
+    // Header on the store page
     navigation.setOptions({
       headerTitle: () => (''),
       headerBackTitle: '',
@@ -34,23 +34,13 @@ export default function zenithalStore() {
         />
       ),
     });
-  }, [navigation]);
+  }, [navigation, backButtonSize]);
 
   return (
-    <View style={styles.container}>
-      <WebView 
-        source={{ uri: 'https://www.nike.com' }} 
-        style={styles.webview} 
-      />
-    </View>
+    <ComingSoon
+      title="Zenithal Store"
+      icon="bag-handle-outline"
+      description="The Zenithal store is on its way."
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  webview: {
-    flex: 1,
-  },
-});
